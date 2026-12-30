@@ -1,0 +1,146 @@
+<resources>
+    <string name="app_name">SeigenLock</string>
+
+    <!-- Onboarding 01: Welcome -->
+    <string name="welcome_title">SeigenLock</string>
+    <string name="welcome_subtitle">Simple, fast protection for your apps.</string>
+    <string name="welcome_cta">Get Started</string>
+
+    <!-- Onboarding 02-03: Create & Confirm Key -->
+    <string name="step_1_of_3">1 / 3</string>
+    <string name="step_2_of_3">2 / 3</string>
+    <string name="step_3_of_3">3 / 3</string>
+    <string name="create_key_title">Create Key</string>
+    <string name="create_key_subtitle">Enter a 6-digit PIN</string>
+    <string name="confirm_key_title">Confirm Key</string>
+    <string name="confirm_key_subtitle">Re-enter your 6-digit PIN</string>
+    <string name="confirm_key_mismatch">Keys do not match</string>
+
+    <!-- Onboarding 04: Recovery & Access -->
+    <string name="recovery_access_title">Recovery &amp; Access</string>
+    <string name="recovery_access_subtitle">Link your fingerprint for key recovery and allow app locking.</string>
+    <string name="creator_fingerprint_title">Creator Fingerprint</string>
+    <string name="creator_fingerprint_onboarding_subtitle">Only your fingerprint can unlock a forgotten key.</string>
+    <string name="creator_fingerprint_settings_subtitle">Unlocks forgotten key recovery</string>
+    <string name="usage_access_title">Usage Access</string>
+    <string name="usage_access_subtitle">Detects when a locked app opens</string>
+    <string name="display_over_apps_title">Display Over Apps</string>
+    <string name="display_over_apps_subtitle">Shows the key screen over locked apps</string>
+    <string name="pill_linked">LINKED</string>
+    <string name="pill_link">LINK</string>
+    <string name="pill_unavailable">UNAVAILABLE</string>
+    <string name="pill_on">ON</string>
+    <string name="pill_allow">ALLOW</string>
+    <string name="continue_cta">Continue</string>
+    <string name="biometric_enroll_title">Link Creator Fingerprint</string>
+    <string name="biometric_enroll_subtitle">Confirm your fingerprint for key recovery</string>
+    <string name="biometric_verify_title">Verify Creator Fingerprint</string>
+    <string name="biometric_verify_subtitle">Scan your fingerprint to reset your PIN</string>
+    <string name="biometric_cancel">Cancel</string>
+    <string name="biometric_unavailable_note">Fingerprint hardware or enrollment is unavailable on this device.</string>
+    <string name="biometric_invalidated_note">Fingerprint data changed. Re-link in Settings after unlocking.</string>
+    <string name="biometric_not_linked_note">Creator fingerprint is not linked yet. Unlock with your PIN and link it in Settings.</string>
+
+    <!-- Screen 05: Locked Apps Home & Modify Locked Apps -->
+    <string name="locked_count_badge">%1$d LOCKED</string>
+    <string name="modify_locked_apps_cta">Modify Locked Apps</string>
+    <string name="modify_locked_apps_title">Modify Locked Apps</string>
+    <string name="done_cta">Done</string>
+    <string name="search_apps_hint">Search apps...</string>
+    <string name="filter_all">ALL (%1$d)</string>
+    <string name="filter_locked">LOCKED (%1$d)</string>
+    <string name="status_locked">LOCKED</string>
+    <string name="status_unlocked">UNLOCKED</string>
+    <string name="empty_locked_apps">No apps locked yet</string>
+    <string name="empty_locked_apps_subtitle">Tap below to choose apps to protect with your 6-digit PIN.</string>
+    <string name="empty_search_apps">No apps match \"%1$s\"</string>
+    <string name="disable_lock_dialog_title">Disable Lock for %1$s?</string>
+    <string name="disable_lock_dialog_message">%1$s will no longer require your 6-digit PIN to open.</string>
+    <string name="disable_lock_confirm">Disable Lock</string>
+    <string name="permissions_banner_title">Grant app-lock permissions</string>
+    <string name="permissions_banner_subtitle">Enable Usage Access &amp; Display Over Apps to lock apps.</string>
+    <string name="permissions_banner_action">FIX</string>
+
+    <!-- Screen 06: Settings -->
+    <string name="nav_back_apps">&lt;- APPS</string>
+    <string name="nav_back">&lt;- BACK</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_change_key">Change Key</string>
+    <string name="settings_change_key_sub">Update your 6-digit PIN</string>
+    <string name="settings_arrow">-&gt;</string>
+    <string name="settings_relock_timing">Re-Lock Timing</string>
+    <string name="settings_scramble_keypad">Scramble Keypad</string>
+    <string name="settings_scramble_keypad_sub">Randomize digits each time</string>
+    <string name="settings_hide_recents">Hide in Recent Apps</string>
+    <string name="settings_hide_recents_sub">Hides preview thumbnails</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_appearance_sub">Dark, Light, or System</string>
+    <string name="relock_screen_off_label">Screen Off</string>
+    <string name="relock_screen_off_pill">SCREEN OFF</string>
+    <string name="relock_screen_off_sub">Lock again when screen turns off</string>
+    <string name="relock_immediately_label">Immediately</string>
+    <string name="relock_immediately_pill">IMMEDIATELY</string>
+    <string name="relock_immediately_sub">Lock as soon as you leave the app</string>
+    <string name="relock_1min_label">After 1 Minute</string>
+    <string name="relock_1min_pill">1 MIN</string>
+    <string name="relock_1min_sub">Lock 1 minute after leaving</string>
+    <string name="relock_5min_label">After 5 Minutes</string>
+    <string name="relock_5min_pill">5 MIN</string>
+    <string name="relock_5min_sub">Lock 5 minutes after leaving</string>
+    <string name="appearance_dark">Dark</string>
+    <string name="appearance_dark_pill">DARK</string>
+    <string name="appearance_dark_sub">Obsidian Dark (default)</string>
+    <string name="appearance_light">Light</string>
+    <string name="appearance_light_pill">LIGHT</string>
+    <string name="appearance_light_sub">Daylight Frost</string>
+    <string name="appearance_system">System</string>
+    <string name="appearance_system_pill">SYSTEM</string>
+    <string name="appearance_system_sub">Match device theme</string>
+    <string name="change_key_verify_title">Current Key</string>
+    <string name="change_key_verify_subtitle">Enter your current 6-digit PIN</string>
+    <string name="change_key_new_title">New Key</string>
+    <string name="change_key_new_subtitle">Enter a new 6-digit PIN</string>
+    <string name="change_key_confirm_title">Confirm New Key</string>
+    <string name="change_key_confirm_subtitle">Re-enter your new 6-digit PIN</string>
+    <string name="change_key_wrong_current">Incorrect current key</string>
+    <string name="fingerprint_unlink_title">Unlink Creator Fingerprint?</string>
+    <string name="fingerprint_unlink_message">You will need your 6-digit PIN to unlock apps and change settings.</string>
+    <string name="fingerprint_unlink_confirm">Unlink</string>
+    <string name="fingerprint_cancel">Cancel</string>
+
+    <!-- Screens 07-10: Lock Gate -->
+    <string name="gate_enter_key">Enter Key</string>
+    <string name="gate_unlock_app">Unlock %1$s</string>
+    <string name="gate_forgot_key">Forgot Key?</string>
+    <string name="gate_unlocked_title">Unlocked</string>
+    <string name="gate_opening_app">Opening %1$s...</string>
+    <string name="gate_incorrect_key">Incorrect Key</string>
+    <string name="gate_wrong_single">Wrong 1 time · Try again</string>
+    <string name="gate_wrong_multiple">Wrong %1$d times · Try again</string>
+    <string name="gate_lockout_countdown">Wrong %1$d times · Try again in %2$ds</string>
+    <string name="forgot_key_title">Forgot Key?</string>
+    <string name="forgot_key_subtitle">Verify with the creator\'s fingerprint to reset your PIN.</string>
+    <string name="forgot_key_cta">Verify Fingerprint</string>
+    <string name="forgot_key_back_link">Back to Key</string>
+    <string name="reset_key_title">Reset Key</string>
+    <string name="reset_key_subtitle">Enter a new 6-digit PIN</string>
+    <string name="reset_key_confirm_title">Confirm Key</string>
+    <string name="reset_key_confirm_subtitle">Re-enter your new 6-digit PIN</string>
+
+    <!-- Foreground Service Notification -->
+    <string name="monitor_channel_name">App Lock Protection</string>
+    <string name="monitor_channel_desc">Keeps SeigenLock active while apps are locked.</string>
+    <string name="monitor_notification_title">SeigenLock active</string>
+    <string name="monitor_notification_text">Protecting %1$d locked apps</string>
+
+    <!-- Accessibility Content Descriptions -->
+    <string name="cd_logo">SeigenLock logo</string>
+    <string name="cd_settings">Settings</string>
+    <string name="cd_search">Search</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_backspace">Delete digit</string>
+    <string name="cd_pin_progress">%1$d of %2$d digits entered</string>
+    <string name="cd_unlocked_check">Unlocked</string>
+    <string name="cd_fingerprint">Fingerprint verification</string>
+    <string name="cd_app_locked_toggle">Toggle lock for %1$s</string>
+</resources>

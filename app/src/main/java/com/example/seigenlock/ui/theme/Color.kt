@@ -1,0 +1,107 @@
+package com.example.seigenlock.ui.theme
+
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+
+@Immutable
+data class SeigenColorTokens(
+    val isDark: Boolean,
+    val bgCanvas: Color,
+    val bgSurface: Color,
+    val bgElevated: Color,
+    val bgKeypad: Color,
+    val bgKeypadPressed: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val textMuted: Color,
+    val textOnBrand: Color,
+    val borderHairline: Color,
+    val borderStrong: Color,
+    val brandPrimary: Color,
+    val brandCta: Color,
+    val brandLuminous: Color,
+    val accentCyan: Color,
+    val accentCyanSurface: Color,
+    val accentViolet: Color,
+    val statusArmed: Color,
+    val statusArmedSurface: Color,
+    val statusUnlocked: Color,
+    val statusUnlockedSolid: Color,
+    val statusUnlockedSurface: Color,
+    val statusWarning: Color,
+    val statusWarningSurface: Color,
+    val statusBreach: Color,
+    val statusBreachSolid: Color,
+    val statusBreachSurface: Color,
+    val switchTrackOff: Color,
+    val switchThumbOff: Color
+)
+
+val ObsidianDarkColors = SeigenColorTokens(
+    isDark = true,
+    bgCanvas = Color(0xFF070A12),
+    bgSurface = Color(0xFF0F172A),
+    bgElevated = Color(0xFF182238),
+    bgKeypad = Color(0xFF161F33),
+    bgKeypadPressed = Color(0xFF243252),
+    textPrimary = Color(0xFFF8FAFC),
+    textSecondary = Color(0xFF94A3B8),
+    textMuted = Color(0xFF64748B),
+    textOnBrand = Color(0xFFFFFFFF),
+    borderHairline = Color(0x14FFFFFF),
+    borderStrong = Color(0x2EFFFFFF),
+    brandPrimary = Color(0xFF6366F1),
+    brandCta = Color(0xFF4F46E5),
+    brandLuminous = Color(0xFF818CF8),
+    accentCyan = Color(0xFF38BDF8),
+    accentCyanSurface = Color(0x2438BDF8),
+    accentViolet = Color(0xFFA855F7),
+    statusArmed = Color(0xFF818CF8),
+    statusArmedSurface = Color(0x1F6366F1),
+    statusUnlocked = Color(0xFF34D399),
+    statusUnlockedSolid = Color(0xFF10B981),
+    statusUnlockedSurface = Color(0x1F10B981),
+    statusWarning = Color(0xFFFBBF24),
+    statusWarningSurface = Color(0x1FF59E0B),
+    statusBreach = Color(0xFFF87171),
+    statusBreachSolid = Color(0xFFEF4444),
+    statusBreachSurface = Color(0x1FEF4444),
+    switchTrackOff = Color(0xFF1E293B),
+    switchThumbOff = Color(0xFF94A3B8)
+)
+
+val DaylightFrostColors = SeigenColorTokens(
+    isDark = false,
+    bgCanvas = Color(0xFFF8FAFC),
+    bgSurface = Color(0xFFFFFFFF),
+    bgElevated = Color(0xFFF1F5F9),
+    bgKeypad = Color(0xFFEEF2F6),
+    bgKeypadPressed = Color(0xFFE2E8F0),
+    textPrimary = Color(0xFF0F172A),
+    textSecondary = Color(0xFF475569),
+    textMuted = Color(0xFF64748B),
+    textOnBrand = Color(0xFFFFFFFF),
+    borderHairline = Color(0x140F172A),
+    borderStrong = Color(0x2E0F172A),
+    brandPrimary = Color(0xFF4F46E5),
+    brandCta = Color(0xFF4F46E5),
+    brandLuminous = Color(0xFF4F46E5),
+    accentCyan = Color(0xFF0284C7),
+    accentCyanSurface = Color(0x140284C7),
+    accentViolet = Color(0xFF7C3AED),
+    statusArmed = Color(0xFF4F46E5),
+    statusArmedSurface = Color(0x144F46E5),
+    statusUnlocked = Color(0xFF059669),
+    statusUnlockedSolid = Color(0xFF059669),
+    statusUnlockedSurface = Color(0x14059669),
+    statusWarning = Color(0xFFD97706),
+    statusWarningSurface = Color(0x14D97706),
+    statusBreach = Color(0xFFDC2626),
+    statusBreachSolid = Color(0xFFDC2626),
+    statusBreachSurface = Color(0x14DC2626),
+    switchTrackOff = Color(0xFFCBD5E1),
+    switchThumbOff = Color(0xFFFFFFFF)
+)
+
+val LocalSeigenColors = staticCompositionLocalOf { ObsidianDarkColors }
