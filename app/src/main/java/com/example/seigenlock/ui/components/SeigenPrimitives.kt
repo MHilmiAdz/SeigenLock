@@ -5,8 +5,10 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,6 +47,15 @@ import androidx.compose.ui.unit.dp
 import com.example.seigenlock.ui.theme.JetBrainsMonoFontFamily
 import com.example.seigenlock.ui.theme.SeigenMotion
 import com.example.seigenlock.ui.theme.SeigenTheme
+
+fun groupedRowShape(index: Int, count: Int): RoundedCornerShape {
+    return when {
+        count <= 1 -> RoundedCornerShape(20.dp)
+        index == 0 -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
+        index == count - 1 -> RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 20.dp, bottomEnd = 20.dp)
+        else -> RoundedCornerShape(4.dp)
+    }
+}
 
 @Composable
 fun SeigenTopBar(
@@ -85,12 +97,56 @@ fun SeigenPrimaryButton(
         onClick = onClick,
         enabled = enabled,
         interactionSource = interactionSource,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(999.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = colors.brandCta,
-            contentColor = colors.textOnBrand,
-            disabledContainerColor = colors.bgElevated,
-            disabledContentColor = colors.textMuted
+            containerColor = colors.primary,
+            contentColor = colors.onPrimary,
+            disabledContainerColor = colors.surfaceContainerHigh,
+            disabledContentColor = colors.muted
+        ),
+        contentPadding = PaddingValues(horizontal = 24.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .scale(scale)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+fun SeigenDestructiveButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    val colors = SeigenTheme.colors
+    val reducedMotion = SeigenTheme.reducedMotion
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed && enabled && !reducedMotion) 0.97f else 1f,
+        animationSpec = tween(durationMillis = SeigenMotion.KEYPAD_PRESS_MS, easing = SeigenMotion.PressOutEasing),
+        label = "destructive_btn_scale"
+    )
+
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        interactionSource = interactionSource,
+        shape = RoundedCornerShape(999.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = colors.errorRed,
+            contentColor = colors.onErrorRed,
+            disabledContainerColor = colors.surfaceContainerHigh,
+            disabledContentColor = colors.muted
         ),
         contentPadding = PaddingValues(horizontal = 24.dp),
         modifier = modifier
@@ -119,7 +175,7 @@ fun SeigenStatusPill(
 ) {
     Surface(
         modifier = modifier
-            .height(if (onClick != null) 32.dp else 24.dp)
+            .height(if (onClick != null) 32.dp else 26.dp)
             .then(
                 if (onClick != null) {
                     Modifier
@@ -156,12 +212,12 @@ fun SeigenToggleSwitch(
     val colors = SeigenTheme.colors
     val reducedMotion = SeigenTheme.reducedMotion
     val trackColor by animateColorAsState(
-        targetValue = if (checked) colors.brandCta else colors.switchTrackOff,
+        targetValue = if (checked) colors.accentJade else colors.surfaceContainerHighest,
         animationSpec = tween(durationMillis = if (reducedMotion) 0 else 160),
         label = "switch_track"
     )
     val thumbColor by animateColorAsState(
-        targetValue = if (checked) Color.White else colors.switchThumbOff,
+        targetValue = if (checked) colors.onAccentJade else colors.onSurfaceVariant,
         animationSpec = tween(durationMillis = if (reducedMotion) 0 else 160),
         label = "switch_thumb"
     )
@@ -198,27 +254,30 @@ fun SeigenToggleSwitch(
 }
 
 @Composable
-fun SeigenCard(
+fun SeigenGroupedRow(
     modifier: Modifier = Modifier,
-    backgroundColor: Color = SeigenTheme.colors.bgSurface,
-    borderColor: Color = SeigenTheme.colors.borderHairline,
-    cornerRadiusDp: Int = 16,
+    shape: Shape = RoundedCornerShape(20.dp),
+    backgroundColor: Color = SeigenTheme.colors.surfaceContainer,
+    borderColor: Color? = null,
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val clickableMod = when {
+        onClick != null || onLongClick != null -> Modifier.combinedClickable(
+            onClick = { onClick?.invoke() },
+            onLongClick = onLongClick
+        )
+        else -> Modifier
+    }
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .then(
-                if (onClick != null) {
-                    Modifier
-                        .clip(RoundedCornerShape(cornerRadiusDp.dp))
-                        .clickable(role = Role.Button, onClick = onClick)
-                } else Modifier
-            ),
-        shape = RoundedCornerShape(cornerRadiusDp.dp),
+            .clip(shape)
+            .then(clickableMod),
+        shape = shape,
         color = backgroundColor,
-        border = BorderStroke(1.dp, borderColor)
+        border = borderColor?.let { BorderStroke(1.5.dp, it) }
     ) {
         Column(content = content)
     }

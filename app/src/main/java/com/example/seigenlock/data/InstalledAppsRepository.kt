@@ -44,7 +44,7 @@ class InstalledAppsRepository(
         for (info in resolved) {
             val pkg = info.activityInfo?.packageName ?: continue
             if (pkg == ownPackage || !seen.add(pkg)) continue
-            val label = info.loadLabel(pm)?.toString()?.trim().takeUnless { it.isNullOrEmpty() } ?: pkg
+            val label = info.loadLabel(pm).toString().trim().takeUnless { it.isNullOrEmpty() } ?: pkg
             result.add(
                 InstalledApp(
                     packageName = pkg,

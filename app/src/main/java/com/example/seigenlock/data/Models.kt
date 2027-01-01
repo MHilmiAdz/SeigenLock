@@ -17,6 +17,7 @@ data class AppSettings(
     val onboardingCompleted: Boolean = false,
     val pinRecord: String? = null,
     val creatorFingerprintLinked: Boolean = false,
+    val watchlistPackages: Set<String> = emptySet(),
     val lockedPackages: Set<String> = emptySet(),
     val reLockTiming: ReLockTiming = ReLockTiming.SCREEN_OFF,
     val scrambleKeypad: Boolean = false,

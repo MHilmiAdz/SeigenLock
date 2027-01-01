@@ -23,6 +23,9 @@ interface SettingsRepository {
     suspend fun setCreatorFingerprintLinked(linked: Boolean)
     suspend fun setLockedPackages(packages: Set<String>)
     suspend fun togglePackageLocked(packageName: String)
+    suspend fun addAppsToWatchlist(packages: Set<String>)
+    suspend fun setPackagePaused(packageName: String, paused: Boolean)
+    suspend fun removeAppsFromWatchlist(packages: Set<String>)
     suspend fun setReLockTiming(timing: ReLockTiming)
     suspend fun setScrambleKeypad(enabled: Boolean)
     suspend fun setHideInRecents(enabled: Boolean)
@@ -37,11 +40,15 @@ class DataStoreSettingsRepository(
     private val dataStore = context.applicationContext.seigenDataStore
 
     override val settings: Flow<AppSettings> = dataStore.data.map { prefs ->
+        val locked = prefs[KEY_LOCKED_PACKAGES] ?: emptySet()
+        // Backward compatibility: any previously locked app is always part of the watchlist.
+        val watchlist = (prefs[KEY_WATCHLIST_PACKAGES] ?: emptySet()) + locked
         AppSettings(
             onboardingCompleted = prefs[KEY_ONBOARDING_COMPLETED] ?: false,
             pinRecord = prefs[KEY_PIN_RECORD],
             creatorFingerprintLinked = prefs[KEY_FP_LINKED] ?: false,
-            lockedPackages = prefs[KEY_LOCKED_PACKAGES] ?: emptySet(),
+            watchlistPackages = watchlist,
+            lockedPackages = locked,
             reLockTiming = prefs[KEY_RELOCK_TIMING]
                 ?.let { runCatching { ReLockTiming.valueOf(it) }.getOrNull() }
                 ?: ReLockTiming.SCREEN_OFF,
@@ -68,7 +75,10 @@ class DataStoreSettingsRepository(
     }
 
     override suspend fun setLockedPackages(packages: Set<String>) {
-        dataStore.edit { it[KEY_LOCKED_PACKAGES] = packages }
+        dataStore.edit { prefs ->
+            prefs[KEY_LOCKED_PACKAGES] = packages
+            prefs[KEY_WATCHLIST_PACKAGES] = (prefs[KEY_WATCHLIST_PACKAGES] ?: emptySet()) + packages
+        }
     }
 
     override suspend fun togglePackageLocked(packageName: String) {
@@ -78,6 +88,41 @@ class DataStoreSettingsRepository(
                 current.remove(packageName)
             }
             prefs[KEY_LOCKED_PACKAGES] = current
+            prefs[KEY_WATCHLIST_PACKAGES] = (prefs[KEY_WATCHLIST_PACKAGES] ?: emptySet()) + packageName
+        }
+    }
+
+    override suspend fun addAppsToWatchlist(packages: Set<String>) {
+        if (packages.isEmpty()) return
+        dataStore.edit { prefs ->
+            val watchlist = (prefs[KEY_WATCHLIST_PACKAGES] ?: emptySet()) + packages
+            val locked = (prefs[KEY_LOCKED_PACKAGES] ?: emptySet()) + packages
+            prefs[KEY_WATCHLIST_PACKAGES] = watchlist
+            prefs[KEY_LOCKED_PACKAGES] = locked
+        }
+    }
+
+    override suspend fun setPackagePaused(packageName: String, paused: Boolean) {
+        dataStore.edit { prefs ->
+            val watchlist = (prefs[KEY_WATCHLIST_PACKAGES] ?: emptySet()) + packageName
+            val locked = (prefs[KEY_LOCKED_PACKAGES] ?: emptySet()).toMutableSet()
+            if (paused) {
+                locked.remove(packageName)
+            } else {
+                locked.add(packageName)
+            }
+            prefs[KEY_WATCHLIST_PACKAGES] = watchlist
+            prefs[KEY_LOCKED_PACKAGES] = locked
+        }
+    }
+
+    override suspend fun removeAppsFromWatchlist(packages: Set<String>) {
+        if (packages.isEmpty()) return
+        dataStore.edit { prefs ->
+            val currentLocked = prefs[KEY_LOCKED_PACKAGES] ?: emptySet()
+            val currentWatchlist = (prefs[KEY_WATCHLIST_PACKAGES] ?: emptySet()) + currentLocked
+            prefs[KEY_WATCHLIST_PACKAGES] = currentWatchlist - packages
+            prefs[KEY_LOCKED_PACKAGES] = currentLocked - packages
         }
     }
 
@@ -115,6 +160,7 @@ class DataStoreSettingsRepository(
         val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val KEY_PIN_RECORD = stringPreferencesKey("pin_record")
         val KEY_FP_LINKED = booleanPreferencesKey("creator_fingerprint_linked")
+        val KEY_WATCHLIST_PACKAGES = stringSetPreferencesKey("watchlist_packages")
         val KEY_LOCKED_PACKAGES = stringSetPreferencesKey("locked_packages")
         val KEY_RELOCK_TIMING = stringPreferencesKey("relock_timing")
         val KEY_SCRAMBLE_KEYPAD = booleanPreferencesKey("scramble_keypad")

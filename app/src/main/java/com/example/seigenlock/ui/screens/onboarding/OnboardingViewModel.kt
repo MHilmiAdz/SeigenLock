@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.milliseconds
 
 enum class OnboardingStep {
     WELCOME,
@@ -62,7 +63,7 @@ class OnboardingViewModel(
         if (next.length == SEIGEN_PIN_LENGTH) {
             viewModelScope.launch {
                 _uiState.update { it.copy(isBusy = true) }
-                if (stepDelayMs > 0) delay(stepDelayMs)
+                if (stepDelayMs > 0) delay(stepDelayMs.milliseconds)
                 _uiState.update {
                     it.copy(
                         step = OnboardingStep.CONFIRM_KEY,
@@ -89,7 +90,7 @@ class OnboardingViewModel(
         if (next.length == SEIGEN_PIN_LENGTH) {
             viewModelScope.launch {
                 _uiState.update { it.copy(isBusy = true) }
-                if (stepDelayMs > 0) delay(stepDelayMs)
+                if (stepDelayMs > 0) delay(stepDelayMs.milliseconds)
                 if (next == current.createPin) {
                     val record = withContext(cryptoDispatcher) { pinCryptoManager.hashPin(next) }
                     settingsRepository.savePinRecord(record)
@@ -110,7 +111,7 @@ class OnboardingViewModel(
                             shakeTrigger = it.shakeTrigger + 1
                         )
                     }
-                    if (stepDelayMs > 0) delay(360L)
+                    if (stepDelayMs > 0) delay(360L.milliseconds)
                     _uiState.update {
                         it.copy(
                             confirmPin = "",

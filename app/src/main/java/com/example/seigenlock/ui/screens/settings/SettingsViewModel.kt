@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.milliseconds
 
 enum class ChangeKeyStep {
     VERIFY_CURRENT,
@@ -109,7 +110,7 @@ class SettingsViewModel(
                 ChangeKeyStep.VERIFY_CURRENT -> verifyCurrentPin(next)
                 ChangeKeyStep.CREATE_NEW -> viewModelScope.launch {
                     _changeKeyState.update { it.copy(isBusy = true) }
-                    if (stepDelayMs > 0) delay(stepDelayMs)
+                    if (stepDelayMs > 0) delay(stepDelayMs.milliseconds)
                     _changeKeyState.update {
                         it.copy(
                             step = ChangeKeyStep.CONFIRM_NEW,
@@ -134,7 +135,7 @@ class SettingsViewModel(
     private fun verifyCurrentPin(pin: String) {
         viewModelScope.launch {
             _changeKeyState.update { it.copy(isBusy = true) }
-            if (stepDelayMs > 0) delay(stepDelayMs)
+            if (stepDelayMs > 0) delay(stepDelayMs.milliseconds)
             val stored = settingsRepository.settings.first().pinRecord
             val valid = withContext(cryptoDispatcher) { pinCryptoManager.verifyPin(pin, stored) }
             if (valid) {
@@ -150,7 +151,7 @@ class SettingsViewModel(
                 _changeKeyState.update {
                     it.copy(isError = true, mismatchError = false, shakeTrigger = it.shakeTrigger + 1)
                 }
-                if (stepDelayMs > 0) delay(360L)
+                if (stepDelayMs > 0) delay(360L.milliseconds)
                 _changeKeyState.update { it.copy(enteredPin = "", isBusy = false) }
             }
         }
@@ -159,7 +160,7 @@ class SettingsViewModel(
     private fun confirmNewPin(pin: String, draft: String) {
         viewModelScope.launch {
             _changeKeyState.update { it.copy(isBusy = true) }
-            if (stepDelayMs > 0) delay(stepDelayMs)
+            if (stepDelayMs > 0) delay(stepDelayMs.milliseconds)
             if (pin == draft) {
                 val record = withContext(cryptoDispatcher) { pinCryptoManager.hashPin(pin) }
                 settingsRepository.savePinRecord(record)
@@ -177,7 +178,7 @@ class SettingsViewModel(
                 _changeKeyState.update {
                     it.copy(isError = true, mismatchError = true, shakeTrigger = it.shakeTrigger + 1)
                 }
-                if (stepDelayMs > 0) delay(360L)
+                if (stepDelayMs > 0) delay(360L.milliseconds)
                 _changeKeyState.update { it.copy(enteredPin = "", isBusy = false) }
             }
         }

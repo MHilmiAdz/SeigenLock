@@ -6,8 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -30,7 +28,6 @@ private const val MARK_HEIGHT = 392f
 fun SeigenLogoMark(
     modifier: Modifier = Modifier,
     width: Dp = 66.dp,
-    showGlow: Boolean = false,
     forceMonochrome: Boolean = false
 ) {
     val colors = SeigenTheme.colors
@@ -83,27 +80,15 @@ fun SeigenLogoMark(
         }
     }
 
+    val bodyColor = if (useMono) colors.onSurface else colors.logoBody
+    val shackleColor = if (useMono) colors.onSurface else colors.logoShackle
+    val keyholeColor = if (useMono) colors.onSurface else colors.accentJade
+
     Canvas(
         modifier = modifier
             .size(width = width, height = height)
             .semantics { contentDescription = description }
     ) {
-        if (showGlow) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        colors.accentCyan.copy(alpha = if (colors.isDark) 0.22f else 0.14f),
-                        colors.brandPrimary.copy(alpha = if (colors.isDark) 0.10f else 0.05f),
-                        Color.Transparent
-                    ),
-                    center = Offset(size.width / 2f, size.height * 0.45f),
-                    radius = size.maxDimension * 1.15f
-                ),
-                radius = size.maxDimension * 1.15f,
-                center = Offset(size.width / 2f, size.height * 0.45f)
-            )
-        }
-
         val scaleX = size.width / MARK_WIDTH
         val scaleY = size.height / MARK_HEIGHT
 
@@ -111,59 +96,17 @@ fun SeigenLogoMark(
             scale(scaleX, scaleY, pivot = Offset.Zero)
             translate(left = -MARK_LEFT, top = -MARK_TOP)
         }) {
-            val bodyBrush = when {
-                useMono -> Brush.linearGradient(listOf(colors.textPrimary, colors.textPrimary))
-                colors.isDark -> Brush.verticalGradient(
-                    colors = listOf(Color(0xFFFFFFFF), Color(0xFFCBD5E1)),
-                    startY = 262f,
-                    endY = 436f
-                )
-                else -> Brush.linearGradient(listOf(Color(0xFF0F172A), Color(0xFF0F172A)))
-            }
-
-            val shackleBrush = when {
-                useMono -> Brush.linearGradient(listOf(colors.textPrimary, colors.textPrimary))
-                colors.isDark -> Brush.linearGradient(
-                    colorStops = arrayOf(
-                        0.0f to Color(0xFF38BDF8),
-                        0.55f to Color(0xFF6366F1),
-                        1.0f to Color(0xFFA855F7)
-                    ),
-                    start = Offset(195f, 80f),
-                    end = Offset(317f, 394f)
-                )
-                else -> Brush.linearGradient(
-                    colorStops = arrayOf(
-                        0.0f to Color(0xFF0284C7),
-                        0.60f to Color(0xFF4F46E5),
-                        1.0f to Color(0xFF7C3AED)
-                    ),
-                    start = Offset(195f, 80f),
-                    end = Offset(317f, 394f)
-                )
-            }
-
-            val keyholeBrush = when {
-                useMono -> Brush.linearGradient(listOf(colors.textPrimary, colors.textPrimary))
-                colors.isDark -> Brush.verticalGradient(
-                    colors = listOf(Color(0xFF38BDF8), Color(0xFF818CF8)),
-                    startY = 320f,
-                    endY = 369f
-                )
-                else -> Brush.linearGradient(listOf(Color(0xFF4F46E5), Color(0xFF4F46E5)))
-            }
-
             drawPath(
                 path = lockBodyPath,
-                brush = bodyBrush,
+                color = bodyColor,
                 style = Stroke(width = 24f, cap = StrokeCap.Round, join = StrokeJoin.Round)
             )
             drawPath(
                 path = shacklePath,
-                brush = shackleBrush,
+                color = shackleColor,
                 style = Stroke(width = 26f, cap = StrokeCap.Butt, join = StrokeJoin.Round)
             )
-            drawPath(path = keyholePath, brush = keyholeBrush)
+            drawPath(path = keyholePath, color = keyholeColor)
         }
     }
 }

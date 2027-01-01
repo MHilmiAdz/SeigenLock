@@ -170,4 +170,57 @@ object SeigenIcons {
             }
         }.build()
     }
+
+    val Plus: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "SeigenPlus",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f
+        ).apply {
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.4f,
+                strokeLineCap = StrokeCap.Round
+            ) {
+                moveTo(12f, 5f)
+                lineTo(12f, 19f)
+                moveTo(5f, 12f)
+                lineTo(19f, 12f)
+            }
+        }.build()
+    }
+
+    val LockOutline: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "SeigenLockOutline",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f
+        ).apply {
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            ) {
+                moveTo(7f, 11f)
+                verticalLineTo(8f)
+                arcTo(5f, 5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 17f, 8f)
+                verticalLineTo(11f)
+                moveTo(6f, 11f)
+                horizontalLineTo(18f)
+                quadTo(20f, 11f, 20f, 13f)
+                verticalLineTo(19f)
+                quadTo(20f, 21f, 18f, 21f)
+                horizontalLineTo(6f)
+                quadTo(4f, 21f, 4f, 19f)
+                verticalLineTo(13f)
+                quadTo(4f, 11f, 6f, 11f)
+                close()
+            }
+        }.build()
+    }
 }

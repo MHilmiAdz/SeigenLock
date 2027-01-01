@@ -24,7 +24,9 @@ class FakePinKeyCipher : PinKeyCipher {
 class FakeSettingsRepository(
     initial: AppSettings = AppSettings()
 ) : SettingsRepository {
-    private val state = MutableStateFlow(initial)
+    private val state = MutableStateFlow(
+        initial.copy(watchlistPackages = initial.watchlistPackages + initial.lockedPackages)
+    )
     override val settings: Flow<AppSettings> = state.asStateFlow()
 
     val current: AppSettings get() = state.value
@@ -42,14 +44,53 @@ class FakeSettingsRepository(
     }
 
     override suspend fun setLockedPackages(packages: Set<String>) {
-        state.update { it.copy(lockedPackages = packages) }
+        state.update {
+            it.copy(
+                lockedPackages = packages,
+                watchlistPackages = it.watchlistPackages + packages
+            )
+        }
     }
 
     override suspend fun togglePackageLocked(packageName: String) {
         state.update {
             val next = it.lockedPackages.toMutableSet()
             if (!next.add(packageName)) next.remove(packageName)
-            it.copy(lockedPackages = next)
+            it.copy(
+                lockedPackages = next,
+                watchlistPackages = it.watchlistPackages + packageName
+            )
+        }
+    }
+
+    override suspend fun addAppsToWatchlist(packages: Set<String>) {
+        if (packages.isEmpty()) return
+        state.update {
+            it.copy(
+                watchlistPackages = it.watchlistPackages + packages,
+                lockedPackages = it.lockedPackages + packages
+            )
+        }
+    }
+
+    override suspend fun setPackagePaused(packageName: String, paused: Boolean) {
+        state.update {
+            val nextLocked = it.lockedPackages.toMutableSet()
+            if (paused) nextLocked.remove(packageName) else nextLocked.add(packageName)
+            it.copy(
+                watchlistPackages = it.watchlistPackages + packageName,
+                lockedPackages = nextLocked
+            )
+        }
+    }
+
+    override suspend fun removeAppsFromWatchlist(packages: Set<String>) {
+        if (packages.isEmpty()) return
+        state.update {
+            it.copy(
+                watchlistPackages = it.watchlistPackages - packages,
+                lockedPackages = it.lockedPackages - packages
+            )
         }
     }
 

@@ -114,8 +114,7 @@ class PinCryptoManager(
     }
 
     fun verifyPin(pin: String, storedRecord: String?): Boolean {
-        if (storedRecord.isNullOrBlank() || pin.isEmpty()) return false
-        return try {
+        return !(storedRecord.isNullOrBlank() || pin.isEmpty()) && try {
             val wrapped = HexCodec.decode(storedRecord)
             val payload = cipher.decrypt(wrapped)
             if (payload.size != SALT_BYTES + HASH_BYTES) return false

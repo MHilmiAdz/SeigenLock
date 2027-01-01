@@ -20,6 +20,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LockGateViewModelTest {
@@ -82,7 +83,7 @@ class LockGateViewModelTest {
 
         repeat(3) {
             "000000".forEach { vm.onDigitPress(it.digitToInt()) }
-            advanceTimeBy(10L)
+            advanceTimeBy(10L.milliseconds)
         }
 
         assertEquals(LockGatePhase.LOCKOUT_PAUSE, vm.uiState.value.phase)
@@ -90,7 +91,7 @@ class LockGateViewModelTest {
         assertEquals(5, vm.uiState.value.lockoutRemainingSeconds)
 
         now += 5_000L
-        advanceTimeBy(250L)
+        advanceTimeBy(250L.milliseconds)
         assertEquals(LockGatePhase.PIN_INPUT, vm.uiState.value.phase)
         assertEquals(0, vm.uiState.value.lockoutRemainingSeconds)
     }
@@ -117,7 +118,7 @@ class LockGateViewModelTest {
             cryptoDispatcher = dispatcher,
             validationDelayMs = 0L
         )
-        advanceTimeBy(10L)
+        advanceTimeBy(10L.milliseconds)
         assertEquals(LockGatePhase.LOCKOUT_PAUSE, vm.uiState.value.phase)
 
         vm.openForgotKey()

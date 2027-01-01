@@ -4,9 +4,10 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -41,10 +43,11 @@ import com.example.seigenlock.data.AppearanceMode
 import com.example.seigenlock.data.ReLockTiming
 import com.example.seigenlock.security.BiometricAvailability
 import com.example.seigenlock.ui.components.PinEntryLayout
-import com.example.seigenlock.ui.components.SeigenCard
+import com.example.seigenlock.ui.components.SeigenGroupedRow
 import com.example.seigenlock.ui.components.SeigenStatusPill
 import com.example.seigenlock.ui.components.SeigenToggleSwitch
 import com.example.seigenlock.ui.components.SeigenTopBar
+import com.example.seigenlock.ui.components.groupedRowShape
 import com.example.seigenlock.ui.theme.JetBrainsMonoFontFamily
 import com.example.seigenlock.ui.theme.SeigenMotion
 import com.example.seigenlock.ui.theme.SeigenTheme
@@ -71,14 +74,18 @@ fun SettingsScreen(
     var showAppearanceSheet by remember { mutableStateOf(false) }
     var showUnlinkDialog by remember { mutableStateOf(false) }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.surface)
+    ) {
         SeigenTopBar(
             rightContent = {
                 Text(
                     text = stringResource(R.string.nav_back_apps),
                     style = MaterialTheme.typography.labelSmall,
                     fontFamily = JetBrainsMonoFontFamily,
-                    color = colors.accentCyan,
+                    color = colors.onSurface,
                     modifier = Modifier
                         .clickable(role = Role.Button, onClick = onBackToApps)
                         .padding(vertical = 8.dp)
@@ -90,151 +97,172 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = 24.dp, vertical = 8.dp)
         ) {
             Text(
                 text = stringResource(R.string.settings_title),
                 style = MaterialTheme.typography.headlineMedium,
-                color = colors.textPrimary,
-                modifier = Modifier.padding(bottom = 6.dp)
+                color = colors.onSurface,
+                modifier = Modifier.padding(bottom = 20.dp)
             )
 
-            // 1. Change Key
-            SettingsRowCard(
-                title = stringResource(R.string.settings_change_key),
-                subtitle = stringResource(R.string.settings_change_key_sub),
-                onClick = onChangeKeyClick,
-                trailing = {
-                    Text(
-                        text = stringResource(R.string.settings_arrow),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontFamily = JetBrainsMonoFontFamily,
-                        color = colors.textSecondary
-                    )
-                }
+            // Section 1: KEY & RECOVERY
+            Text(
+                text = stringResource(R.string.settings_section_key_recovery),
+                style = MaterialTheme.typography.labelSmall,
+                fontFamily = JetBrainsMonoFontFamily,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
             )
-
-            // 2. Creator Fingerprint
-            SettingsRowCard(
-                title = stringResource(R.string.creator_fingerprint_title),
-                subtitle = biometricMessage ?: stringResource(R.string.creator_fingerprint_settings_subtitle),
-                subtitleError = biometricMessage != null,
-                onClick = {
-                    when {
-                        settings.creatorFingerprintLinked -> showUnlinkDialog = true
-                        bioReady -> onLinkFingerprint()
-                    }
-                },
-                trailing = {
-                    when {
-                        settings.creatorFingerprintLinked -> SeigenStatusPill(
-                            text = stringResource(R.string.pill_linked),
-                            foregroundColor = colors.statusUnlocked,
-                            backgroundColor = colors.statusUnlockedSurface
-                        )
-                        bioReady -> SeigenStatusPill(
-                            text = stringResource(R.string.pill_link),
-                            foregroundColor = colors.textOnBrand,
-                            backgroundColor = colors.brandCta,
-                            onClick = onLinkFingerprint
-                        )
-                        else -> SeigenStatusPill(
-                            text = stringResource(R.string.pill_unavailable),
-                            foregroundColor = colors.textMuted,
-                            backgroundColor = colors.bgElevated
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SettingsRowCard(
+                    title = stringResource(R.string.settings_change_key),
+                    subtitle = stringResource(R.string.settings_change_key_sub),
+                    shape = groupedRowShape(0, 2),
+                    onClick = onChangeKeyClick,
+                    trailing = {
+                        Text(
+                            text = stringResource(R.string.settings_arrow),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontFamily = JetBrainsMonoFontFamily,
+                            color = colors.onSurfaceVariant
                         )
                     }
-                }
-            )
+                )
+                SettingsRowCard(
+                    title = stringResource(R.string.creator_fingerprint_title),
+                    subtitle = biometricMessage ?: stringResource(R.string.creator_fingerprint_settings_subtitle),
+                    subtitleError = biometricMessage != null,
+                    shape = groupedRowShape(1, 2),
+                    onClick = {
+                        when {
+                            settings.creatorFingerprintLinked -> showUnlinkDialog = true
+                            bioReady -> onLinkFingerprint()
+                        }
+                    },
+                    trailing = {
+                        when {
+                            settings.creatorFingerprintLinked -> SeigenStatusPill(
+                                text = stringResource(R.string.pill_linked),
+                                foregroundColor = colors.onAccentJadeContainer,
+                                backgroundColor = colors.accentJadeContainer
+                            )
+                            bioReady -> SeigenStatusPill(
+                                text = stringResource(R.string.pill_link),
+                                foregroundColor = colors.onPrimary,
+                                backgroundColor = colors.primary,
+                                onClick = onLinkFingerprint
+                            )
+                            else -> SeigenStatusPill(
+                                text = stringResource(R.string.pill_unavailable),
+                                foregroundColor = colors.muted,
+                                backgroundColor = colors.surfaceContainerHigh
+                            )
+                        }
+                    }
+                )
+            }
 
-            // 3. Re-Lock Timing
-            SettingsRowCard(
-                title = stringResource(R.string.settings_relock_timing),
-                subtitle = stringResource(settings.reLockTiming.subtitleRes()),
-                onClick = { showReLockSheet = true },
-                trailing = {
-                    SeigenStatusPill(
-                        text = stringResource(settings.reLockTiming.pillRes()),
-                        foregroundColor = colors.statusArmed,
-                        backgroundColor = colors.statusArmedSurface
-                    )
-                }
-            )
+            Spacer(modifier = Modifier.height(24.dp))
 
-            // 4. Scramble Keypad
-            SettingsRowCard(
-                title = stringResource(R.string.settings_scramble_keypad),
-                subtitle = stringResource(R.string.settings_scramble_keypad_sub),
-                onClick = { onToggleScrambleKeypad(!settings.scrambleKeypad) },
-                trailing = {
-                    SeigenToggleSwitch(
-                        checked = settings.scrambleKeypad,
-                        onCheckedChange = onToggleScrambleKeypad
-                    )
-                }
+            // Section 2: LOCK BEHAVIOR
+            Text(
+                text = stringResource(R.string.settings_section_lock_behavior),
+                style = MaterialTheme.typography.labelSmall,
+                fontFamily = JetBrainsMonoFontFamily,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
             )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SettingsRowCard(
+                    title = stringResource(R.string.settings_relock_timing),
+                    subtitle = stringResource(settings.reLockTiming.subtitleRes()),
+                    shape = groupedRowShape(0, 4),
+                    onClick = { showReLockSheet = true },
+                    trailing = {
+                        SeigenStatusPill(
+                            text = stringResource(settings.reLockTiming.pillRes()),
+                            foregroundColor = colors.onSurface,
+                            backgroundColor = colors.surfaceContainerHigh
+                        )
+                    }
+                )
+                SettingsRowCard(
+                    title = stringResource(R.string.settings_scramble_keypad),
+                    subtitle = stringResource(R.string.settings_scramble_keypad_sub),
+                    shape = groupedRowShape(1, 4),
+                    onClick = { onToggleScrambleKeypad(!settings.scrambleKeypad) },
+                    trailing = {
+                        SeigenToggleSwitch(
+                            checked = settings.scrambleKeypad,
+                            onCheckedChange = onToggleScrambleKeypad
+                        )
+                    }
+                )
+                SettingsRowCard(
+                    title = stringResource(R.string.settings_hide_recents),
+                    subtitle = stringResource(R.string.settings_hide_recents_sub),
+                    shape = groupedRowShape(2, 4),
+                    onClick = { onToggleHideInRecents(!settings.hideInRecents) },
+                    trailing = {
+                        SeigenToggleSwitch(
+                            checked = settings.hideInRecents,
+                            onCheckedChange = onToggleHideInRecents
+                        )
+                    }
+                )
+                SettingsRowCard(
+                    title = stringResource(R.string.settings_appearance),
+                    subtitle = stringResource(R.string.settings_appearance_sub),
+                    shape = groupedRowShape(3, 4),
+                    onClick = { showAppearanceSheet = true },
+                    trailing = {
+                        SeigenStatusPill(
+                            text = stringResource(settings.appearanceMode.pillRes()),
+                            foregroundColor = colors.onPrimary,
+                            backgroundColor = colors.primary
+                        )
+                    }
+                )
+            }
 
-            // 5. Hide in Recent Apps
-            SettingsRowCard(
-                title = stringResource(R.string.settings_hide_recents),
-                subtitle = stringResource(R.string.settings_hide_recents_sub),
-                onClick = { onToggleHideInRecents(!settings.hideInRecents) },
-                trailing = {
-                    SeigenToggleSwitch(
-                        checked = settings.hideInRecents,
-                        onCheckedChange = onToggleHideInRecents
-                    )
-                }
-            )
-
-            // 6. Appearance
-            SettingsRowCard(
-                title = stringResource(R.string.settings_appearance),
-                subtitle = stringResource(R.string.settings_appearance_sub),
-                onClick = { showAppearanceSheet = true },
-                trailing = {
-                    SeigenStatusPill(
-                        text = stringResource(settings.appearanceMode.pillRes()),
-                        foregroundColor = colors.accentCyan,
-                        backgroundColor = colors.accentCyanSurface
-                    )
-                }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 
     if (showReLockSheet) {
         ModalBottomSheet(
             onDismissRequest = { showReLockSheet = false },
-            shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-            containerColor = colors.bgElevated
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            containerColor = colors.surfaceContainerHigh
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(horizontal = 24.dp, vertical = 12.dp)
             ) {
                 Text(
                     text = stringResource(R.string.settings_relock_timing),
                     style = MaterialTheme.typography.titleMedium,
-                    color = colors.textPrimary
+                    color = colors.onSurface,
+                    modifier = Modifier.padding(bottom = 12.dp)
                 )
-                ReLockTiming.entries.forEach { option ->
-                    SheetOptionRow(
-                        label = stringResource(option.labelRes()),
-                        subtitle = stringResource(option.subtitleRes()),
-                        selected = option == settings.reLockTiming,
-                        onClick = {
-                            onSelectReLockTiming(option)
-                            showReLockSheet = false
-                        }
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val entries = ReLockTiming.entries
+                    entries.forEachIndexed { index, option ->
+                        SheetOptionRow(
+                            label = stringResource(option.labelRes()),
+                            subtitle = stringResource(option.subtitleRes()),
+                            selected = option == settings.reLockTiming,
+                            shape = groupedRowShape(index, entries.size),
+                            onClick = {
+                                onSelectReLockTiming(option)
+                                showReLockSheet = false
+                            }
+                        )
+                    }
                 }
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(20.dp))
             }
         }
     }
@@ -242,32 +270,36 @@ fun SettingsScreen(
     if (showAppearanceSheet) {
         ModalBottomSheet(
             onDismissRequest = { showAppearanceSheet = false },
-            shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-            containerColor = colors.bgElevated
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            containerColor = colors.surfaceContainerHigh
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(horizontal = 24.dp, vertical = 12.dp)
             ) {
                 Text(
                     text = stringResource(R.string.settings_appearance),
                     style = MaterialTheme.typography.titleMedium,
-                    color = colors.textPrimary
+                    color = colors.onSurface,
+                    modifier = Modifier.padding(bottom = 12.dp)
                 )
-                AppearanceMode.entries.forEach { mode ->
-                    SheetOptionRow(
-                        label = stringResource(mode.labelRes()),
-                        subtitle = stringResource(mode.subtitleRes()),
-                        selected = mode == settings.appearanceMode,
-                        onClick = {
-                            onSelectAppearanceMode(mode)
-                            showAppearanceSheet = false
-                        }
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val modes = AppearanceMode.entries
+                    modes.forEachIndexed { index, mode ->
+                        SheetOptionRow(
+                            label = stringResource(mode.labelRes()),
+                            subtitle = stringResource(mode.subtitleRes()),
+                            selected = mode == settings.appearanceMode,
+                            shape = groupedRowShape(index, modes.size),
+                            onClick = {
+                                onSelectAppearanceMode(mode)
+                                showAppearanceSheet = false
+                            }
+                        )
+                    }
                 }
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(20.dp))
             }
         }
     }
@@ -275,9 +307,9 @@ fun SettingsScreen(
     if (showUnlinkDialog) {
         AlertDialog(
             onDismissRequest = { showUnlinkDialog = false },
-            containerColor = colors.bgElevated,
-            title = { Text(stringResource(R.string.fingerprint_unlink_title), color = colors.textPrimary) },
-            text = { Text(stringResource(R.string.fingerprint_unlink_message), color = colors.textSecondary) },
+            containerColor = colors.surfaceContainerHigh,
+            title = { Text(stringResource(R.string.fingerprint_unlink_title), color = colors.onSurface) },
+            text = { Text(stringResource(R.string.fingerprint_unlink_message), color = colors.onSurfaceVariant) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -285,12 +317,12 @@ fun SettingsScreen(
                         showUnlinkDialog = false
                     }
                 ) {
-                    Text(stringResource(R.string.fingerprint_unlink_confirm), color = colors.statusBreach)
+                    Text(stringResource(R.string.fingerprint_unlink_confirm), color = colors.errorRed)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showUnlinkDialog = false }) {
-                    Text(stringResource(R.string.fingerprint_cancel), color = colors.textSecondary)
+                    Text(stringResource(R.string.fingerprint_cancel), color = colors.onSurfaceVariant)
                 }
             }
         )
@@ -334,28 +366,35 @@ fun ChangeKeyScreen(
             }
         }
 
-        PinEntryLayout(
-            title = stringResource(titleRes),
-            subtitle = stringResource(subRes),
-            enteredCount = uiState.enteredPin.length,
-            onDigitPress = onDigitPress,
-            onBackspacePress = onBackspacePress,
-            isError = uiState.isError,
-            showAllDotsError = uiState.isError,
-            shakeTrigger = uiState.shakeTrigger,
-            isKeypadDisabled = uiState.isBusy,
-            topBarLeft = {
-                Text(
-                    text = stringResource(R.string.nav_back),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontFamily = JetBrainsMonoFontFamily,
-                    color = colors.textSecondary,
-                    modifier = Modifier
-                        .clickable(role = Role.Button, onClick = onBackClick)
-                        .padding(vertical = 8.dp)
-                )
-            }
-        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.surface)
+        ) {
+            PinEntryLayout(
+                title = stringResource(titleRes),
+                subtitle = stringResource(subRes),
+                enteredCount = uiState.enteredPin.length,
+                onDigitPress = onDigitPress,
+                onBackspacePress = onBackspacePress,
+                isError = uiState.isError,
+                errorBadgeText = if (uiState.isError) stringResource(subRes).uppercase() else null,
+                hollowErrorDots = uiState.isError,
+                shakeTrigger = uiState.shakeTrigger,
+                isKeypadDisabled = uiState.isBusy,
+                topBarLeft = {
+                    Text(
+                        text = stringResource(R.string.nav_back),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = JetBrainsMonoFontFamily,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier
+                            .clickable(role = Role.Button, onClick = onBackClick)
+                            .padding(vertical = 8.dp)
+                    )
+                }
+            )
+        }
     }
 }
 
@@ -363,29 +402,35 @@ fun ChangeKeyScreen(
 private fun SettingsRowCard(
     title: String,
     subtitle: String,
+    shape: Shape,
     onClick: () -> Unit,
     subtitleError: Boolean = false,
     trailing: @Composable () -> Unit
 ) {
     val colors = SeigenTheme.colors
-    SeigenCard(onClick = onClick) {
+    SeigenGroupedRow(
+        shape = shape,
+        backgroundColor = colors.surfaceContainer,
+        onClick = onClick
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                .height(76.dp)
+                .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
-                    color = colors.textPrimary
+                    color = colors.onSurface
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (subtitleError) colors.statusBreach else colors.textSecondary
+                    color = if (subtitleError) colors.onErrorRedContainer else colors.onSurfaceVariant
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))
@@ -399,14 +444,14 @@ private fun SheetOptionRow(
     label: String,
     subtitle: String,
     selected: Boolean,
+    shape: Shape,
     onClick: () -> Unit
 ) {
     val colors = SeigenTheme.colors
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = if (selected) colors.statusArmedSurface else colors.bgSurface,
-        border = BorderStroke(1.dp, if (selected) colors.brandPrimary else colors.borderHairline),
+        shape = shape,
+        color = if (selected) colors.surfaceContainerHighest else colors.surfaceContainer,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -420,19 +465,19 @@ private fun SheetOptionRow(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.titleSmall,
-                    color = if (selected) colors.brandLuminous else colors.textPrimary
+                    color = colors.onSurface
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary
+                    color = colors.onSurfaceVariant
                 )
             }
             if (selected) {
                 SeigenStatusPill(
                     text = stringResource(R.string.pill_on),
-                    foregroundColor = colors.statusArmed,
-                    backgroundColor = colors.bgSurface
+                    foregroundColor = colors.onAccentJadeContainer,
+                    backgroundColor = colors.accentJadeContainer
                 )
             }
         }

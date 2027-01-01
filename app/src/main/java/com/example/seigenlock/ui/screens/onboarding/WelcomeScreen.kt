@@ -1,5 +1,6 @@
 package com.example.seigenlock.ui.screens.onboarding
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +30,7 @@ fun WelcomeScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .background(colors.surface)
             .padding(horizontal = 24.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
@@ -39,19 +41,19 @@ fun WelcomeScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.padding(horizontal = 8.dp)
         ) {
-            SeigenLogoMark(width = 120.dp, showGlow = true)
+            SeigenLogoMark(width = 112.dp)
             Spacer(modifier = Modifier.height(28.dp))
             Text(
                 text = stringResource(R.string.welcome_title),
                 style = MaterialTheme.typography.displayLarge,
-                color = colors.textPrimary,
+                color = colors.onSurface,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = stringResource(R.string.welcome_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
-                color = colors.textSecondary,
+                color = colors.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
         }

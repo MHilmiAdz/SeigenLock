@@ -1,59 +1,24 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Lock Body -->
+    <!-- Lock Body (White Monolith) -->
     <path
         android:pathData="M 45.30,54.65 L 39.21,54.65 C 37.08,54.65 36.02,55.72 36.02,57.84 L 36.02,75.53 C 36.02,78.43 37.47,79.88 40.37,79.88 L 67.63,79.88 C 70.53,79.88 71.98,78.43 71.98,75.53 L 71.98,57.84 C 71.98,55.72 70.92,54.65 68.79,54.65 L 62.70,54.65"
+        android:strokeColor="#FFFFFFFF"
         android:strokeWidth="3.48"
         android:strokeLineCap="round"
-        android:strokeLineJoin="round">
-        <aapt:attr name="android:strokeColor">
-            <gradient
-                android:type="linear"
-                android:startX="54"
-                android:startY="54.65"
-                android:endX="54"
-                android:endY="79.88">
-                <item android:color="#FFFFFFFF" android:offset="0.0" />
-                <item android:color="#FFCBD5E1" android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
-    <!-- S-Shackle Ribbon -->
+        android:strokeLineJoin="round" />
+    <!-- S-Shackle Ribbon (Cobalt Blue) -->
     <path
         android:pathData="M 64.15,47.98 C 65.75,45.95 66.47,43.49 66.47,40.73 C 66.47,33.84 60.89,28.26 54.00,28.26 C 47.11,28.26 41.53,33.84 41.53,40.73 C 41.53,47.40 47.91,49.14 54.00,54.65 C 60.09,60.16 63.57,61.90 63.57,65.67 C 63.57,70.17 59.29,73.79 54.00,73.79 C 48.71,73.79 44.43,70.17 44.43,65.67 C 44.43,61.90 46.46,59.87 49.07,59.00"
+        android:strokeColor="#FF4B8BF5"
         android:strokeWidth="3.77"
         android:strokeLineCap="butt"
-        android:strokeLineJoin="round">
-        <aapt:attr name="android:strokeColor">
-            <gradient
-                android:type="linear"
-                android:startX="45"
-                android:startY="28"
-                android:endX="63"
-                android:endY="74">
-                <item android:color="#FF38BDF8" android:offset="0.0" />
-                <item android:color="#FF6366F1" android:offset="0.55" />
-                <item android:color="#FFA855F7" android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
-    <!-- Keyhole -->
+        android:strokeLineJoin="round" />
+    <!-- Keyhole (Mineral Jade) -->
     <path
-        android:pathData="M 54.00,63.06 C 55.13,63.06 56.03,63.96 56.03,65.09 C 56.03,65.79 55.67,66.40 55.10,66.75 L 55.54,69.52 C 55.60,69.88 55.30,70.17 54.94,70.17 L 53.06,70.17 C 52.70,70.17 52.41,69.88 52.46,69.52 L 52.90,66.75 C 52.33,66.40 51.97,65.79 51.97,65.09 C 51.97,63.96 52.87,63.06 54.00,63.06 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="linear"
-                android:startX="54"
-                android:startY="63.06"
-                android:endX="54"
-                android:endY="70.17">
-                <item android:color="#FF38BDF8" android:offset="0.0" />
-                <item android:color="#FF818CF8" android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
+        android:fillColor="#FF38B88E"
+        android:pathData="M 54.00,63.06 C 55.13,63.06 56.03,63.96 56.03,65.09 C 56.03,65.79 55.67,66.40 55.10,66.75 L 55.54,69.52 C 55.60,69.88 55.30,70.17 54.94,70.17 L 53.06,70.17 C 52.70,70.17 52.41,69.88 52.46,69.52 L 52.90,66.75 C 52.33,66.40 51.97,65.79 51.97,65.09 C 51.97,63.96 52.87,63.06 54.00,63.06 Z" />
 </vector>

@@ -9,14 +9,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-
-enum class AppFilterMode {
-    ALL,
-    LOCKED
-}
 
 data class AppListItem(
     val app: InstalledApp,
@@ -24,19 +18,21 @@ data class AppListItem(
 )
 
 data class AppListUiState(
-    val lockedItems: List<AppListItem> = emptyList(),
-    val savedLockedCount: Int = 0,
-    val draftItems: List<AppListItem> = emptyList(),
-    val totalCount: Int = 0,
-    val draftLockedCount: Int = 0,
-    val searchQuery: String = "",
-    val filterMode: AppFilterMode = AppFilterMode.ALL,
+    val watchlistItems: List<AppListItem> = emptyList(),
+    val lockedCount: Int = 0,
+    val watchlistCount: Int = 0,
+    val addCandidates: List<InstalledApp> = emptyList(),
+    val allAddCandidatesCount: Int = 0,
+    val addSearchQuery: String = "",
+    val addSelectedPackages: Set<String> = emptySet(),
+    val isEditMode: Boolean = false,
+    val editSelectedPackages: Set<String> = emptySet(),
     val isLoading: Boolean = true,
     val hasUsageAccess: Boolean = true,
     val hasOverlayPermission: Boolean = true
 ) {
     val missingPermissions: Boolean
-        get() = savedLockedCount > 0 && (!hasUsageAccess || !hasOverlayPermission)
+        get() = lockedCount > 0 && (!hasUsageAccess || !hasOverlayPermission)
 }
 
 class AppListViewModel(
@@ -46,58 +42,58 @@ class AppListViewModel(
 
     private val installedApps = MutableStateFlow<List<InstalledApp>>(emptyList())
     private val isLoading = MutableStateFlow(true)
-    private val searchQuery = MutableStateFlow("")
-    private val filterMode = MutableStateFlow(AppFilterMode.ALL)
+    private val addSearchQuery = MutableStateFlow("")
+    private val addSelectedPackages = MutableStateFlow<Set<String>>(emptySet())
+    private val isEditMode = MutableStateFlow(false)
+    private val editSelectedPackages = MutableStateFlow<Set<String>>(emptySet())
     private val permissionState = MutableStateFlow(true to true)
-    private val savedLockedPackages = settingsRepository.settings
-        .map { it.lockedPackages }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.Eagerly,
-            initialValue = emptySet()
-        )
-    private val draftLockedPackages = MutableStateFlow<Set<String>?>(null)
+
+    private val watchlistState = MutableStateFlow<Set<String>>(emptySet())
 
     val uiState: StateFlow<AppListUiState> = combine(
         installedApps,
-        savedLockedPackages,
-        draftLockedPackages,
-        combine(searchQuery, filterMode) { query, filter -> query to filter },
-        combine(isLoading, permissionState) { loading, perms -> loading to perms }
-    ) { apps, savedSet, draft, (query, filter), (loading, perms) ->
-        val activeDraft = draft ?: savedSet
+        settingsRepository.settings,
+        combine(addSearchQuery, addSelectedPackages) { q, s -> q to s },
+        combine(isEditMode, editSelectedPackages) { e, s -> e to s },
+        combine(isLoading, permissionState) { l, p -> l to p }
+    ) { apps, settings, (query, addSelected), (editMode, editSelected), (loading, perms) ->
+        val watchlistSet = settings.watchlistPackages + settings.lockedPackages
+        val lockedSet = settings.lockedPackages
+        watchlistState.value = watchlistSet
+
+        val watchlistItems = apps
+            .filter { it.packageName in watchlistSet }
+            .map { app -> AppListItem(app = app, isLocked = app.packageName in lockedSet) }
+
+        val lockedCount = watchlistItems.count { it.isLocked }
+
+        val allCandidates = apps.filter { it.packageName !in watchlistSet }
         val trimmed = query.trim()
-
-        val lockedItems = apps
-            .filter { it.packageName in savedSet }
-            .map { app -> AppListItem(app = app, isLocked = true) }
-
-        val draftLockedCount = apps.count { it.packageName in activeDraft }
-
-        val draftItems = apps
-            .asSequence()
-            .filter { app ->
-                when (filter) {
-                    AppFilterMode.ALL -> true
-                    AppFilterMode.LOCKED -> app.packageName in activeDraft
-                }
-            }
-            .filter { app ->
-                trimmed.isEmpty() ||
-                    app.label.contains(trimmed, ignoreCase = true) ||
+        val filteredCandidates = if (trimmed.isEmpty()) {
+            allCandidates
+        } else {
+            allCandidates.filter { app ->
+                app.label.contains(trimmed, ignoreCase = true) ||
                     app.packageName.contains(trimmed, ignoreCase = true)
             }
-            .map { app -> AppListItem(app = app, isLocked = app.packageName in activeDraft) }
-            .toList()
+        }
+
+        val validEditSelected = if (editMode) {
+            editSelected.intersect(watchlistItems.map { it.app.packageName }.toSet())
+        } else {
+            emptySet()
+        }
 
         AppListUiState(
-            lockedItems = lockedItems,
-            savedLockedCount = lockedItems.size,
-            draftItems = draftItems,
-            totalCount = apps.size,
-            draftLockedCount = draftLockedCount,
-            searchQuery = query,
-            filterMode = filter,
+            watchlistItems = watchlistItems,
+            lockedCount = lockedCount,
+            watchlistCount = watchlistItems.size,
+            addCandidates = filteredCandidates,
+            allAddCandidatesCount = allCandidates.size,
+            addSearchQuery = query,
+            addSelectedPackages = addSelected.intersect(allCandidates.map { it.packageName }.toSet()),
+            isEditMode = editMode,
+            editSelectedPackages = validEditSelected,
             isLoading = loading,
             hasUsageAccess = perms.first,
             hasOverlayPermission = perms.second
@@ -124,50 +120,74 @@ class AppListViewModel(
         permissionState.value = hasUsageAccess to hasOverlayPermission
     }
 
-    fun onSearchQueryChange(query: String) {
-        searchQuery.value = query
-    }
-
-    fun onFilterChange(mode: AppFilterMode) {
-        filterMode.value = mode
-    }
-
-    fun beginModifyingLockedApps() {
-        draftLockedPackages.value = savedLockedPackages.value
-        searchQuery.value = ""
-        filterMode.value = AppFilterMode.ALL
-    }
-
-    fun toggleDraftAppLock(packageName: String) {
-        val current = (draftLockedPackages.value ?: savedLockedPackages.value).toMutableSet()
-        if (!current.add(packageName)) {
-            current.remove(packageName)
-        }
-        draftLockedPackages.value = current
-    }
-
-    fun commitDraftLockedApps(): Boolean {
-        val saved = savedLockedPackages.value
-        val draft = draftLockedPackages.value ?: saved
-        val hasNewlyLocked = (draft - saved).isNotEmpty()
+    fun setAppPaused(packageName: String, paused: Boolean) {
         viewModelScope.launch {
-            settingsRepository.setLockedPackages(draft)
+            settingsRepository.setPackagePaused(packageName, paused)
         }
-        draftLockedPackages.value = null
-        searchQuery.value = ""
-        filterMode.value = AppFilterMode.ALL
-        return hasNewlyLocked
     }
 
-    fun discardDraftLockedApps() {
-        draftLockedPackages.value = null
-        searchQuery.value = ""
-        filterMode.value = AppFilterMode.ALL
+    fun beginAddApps() {
+        addSearchQuery.value = ""
+        addSelectedPackages.value = emptySet()
     }
 
-    fun unlockApp(packageName: String) {
+    fun onAddSearchQueryChange(query: String) {
+        addSearchQuery.value = query
+    }
+
+    fun toggleAddSelection(packageName: String) {
+        val next = addSelectedPackages.value.toMutableSet()
+        if (!next.add(packageName)) {
+            next.remove(packageName)
+        }
+        addSelectedPackages.value = next
+    }
+
+    fun commitAddApps(): Boolean {
+        val selected = addSelectedPackages.value
+        if (selected.isEmpty()) return false
         viewModelScope.launch {
-            settingsRepository.setLockedPackages(savedLockedPackages.value - packageName)
+            settingsRepository.addAppsToWatchlist(selected)
         }
+        addSelectedPackages.value = emptySet()
+        addSearchQuery.value = ""
+        return true
+    }
+
+    fun enterEditMode(initialPackage: String) {
+        isEditMode.value = true
+        editSelectedPackages.value = setOf(initialPackage)
+    }
+
+    fun exitEditMode() {
+        isEditMode.value = false
+        editSelectedPackages.value = emptySet()
+    }
+
+    fun toggleEditSelection(packageName: String) {
+        val next = editSelectedPackages.value.toMutableSet()
+        if (!next.add(packageName)) {
+            next.remove(packageName)
+        }
+        editSelectedPackages.value = next
+    }
+
+    fun toggleSelectAllForEdit() {
+        val allWatchlist = watchlistState.value
+        editSelectedPackages.value = if (editSelectedPackages.value.size == allWatchlist.size && allWatchlist.isNotEmpty()) {
+            emptySet()
+        } else {
+            allWatchlist
+        }
+    }
+
+    fun removeSelectedFromWatchlist() {
+        val toRemove = editSelectedPackages.value
+        if (toRemove.isNotEmpty()) {
+            viewModelScope.launch {
+                settingsRepository.removeAppsFromWatchlist(toRemove)
+            }
+        }
+        exitEditMode()
     }
 }

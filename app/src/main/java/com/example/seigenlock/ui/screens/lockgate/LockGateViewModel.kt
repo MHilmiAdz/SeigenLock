@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.milliseconds
 
 enum class LockGatePhase {
     PIN_INPUT,
@@ -110,7 +111,7 @@ class LockGateViewModel(
                 if (next.length == SEIGEN_PIN_LENGTH) {
                     viewModelScope.launch {
                         _uiState.update { it.copy(isValidating = true) }
-                        if (validationDelayMs > 0) delay(validationDelayMs)
+                        if (validationDelayMs > 0) delay(validationDelayMs.milliseconds)
                         _uiState.update {
                             it.copy(
                                 phase = LockGatePhase.RESET_PIN_CONFIRM,
@@ -200,7 +201,7 @@ class LockGateViewModel(
     private fun validatePin(pin: String) {
         viewModelScope.launch {
             _uiState.update { it.copy(isValidating = true) }
-            if (validationDelayMs > 0) delay(validationDelayMs)
+            if (validationDelayMs > 0) delay(validationDelayMs.milliseconds)
 
             val settings = settingsRepository.settings.first()
             val valid = withContext(cryptoDispatcher) {
@@ -254,7 +255,7 @@ class LockGateViewModel(
                             shakeTrigger = it.shakeTrigger + 1
                         )
                     }
-                    if (validationDelayMs > 0) delay(320L)
+                    if (validationDelayMs > 0) delay(320L.milliseconds)
                     _uiState.update {
                         it.copy(
                             enteredPin = "",
@@ -270,7 +271,7 @@ class LockGateViewModel(
     private fun confirmResetPin(pin: String, draft: String) {
         viewModelScope.launch {
             _uiState.update { it.copy(isValidating = true) }
-            if (validationDelayMs > 0) delay(validationDelayMs)
+            if (validationDelayMs > 0) delay(validationDelayMs.milliseconds)
             if (pin == draft) {
                 val record = withContext(cryptoDispatcher) { pinCryptoManager.hashPin(pin) }
                 settingsRepository.savePinRecord(record)
@@ -291,7 +292,7 @@ class LockGateViewModel(
                 _uiState.update {
                     it.copy(isError = true, shakeTrigger = it.shakeTrigger + 1)
                 }
-                if (validationDelayMs > 0) delay(340L)
+                if (validationDelayMs > 0) delay(340L.milliseconds)
                 _uiState.update { it.copy(enteredPin = "", isValidating = false) }
             }
         }
@@ -310,14 +311,14 @@ class LockGateViewModel(
                             lockoutRemainingSeconds = 0,
                             phase = if (returnToInput) LockGatePhase.PIN_INPUT else it.phase,
                             enteredPin = if (returnToInput) "" else it.enteredPin,
-                            isError = if (returnToInput) false else it.isError,
+                            isError = !returnToInput && it.isError,
                             digitsOrder = if (scramble) shuffler(DEFAULT_KEYPAD_DIGITS) else DEFAULT_KEYPAD_DIGITS
                         )
                     }
                     break
                 }
                 _uiState.update { it.copy(lockoutRemainingSeconds = remaining) }
-                delay(200L)
+                delay(200L.milliseconds)
             }
         }
     }

@@ -34,7 +34,7 @@ fun CreateKeyScreen(
                 text = stringResource(R.string.step_1_of_3),
                 style = MaterialTheme.typography.labelSmall,
                 fontFamily = JetBrainsMonoFontFamily,
-                color = colors.textSecondary
+                color = colors.onSurfaceVariant
             )
         },
         modifier = modifier
@@ -61,7 +61,8 @@ fun ConfirmKeyScreen(
         onDigitPress = onDigitPress,
         onBackspacePress = onBackspacePress,
         isError = uiState.isError,
-        showAllDotsError = uiState.isError,
+        errorBadgeText = if (uiState.isError) stringResource(R.string.confirm_key_mismatch).uppercase() else null,
+        hollowErrorDots = uiState.isError,
         shakeTrigger = uiState.shakeTrigger,
         isKeypadDisabled = uiState.isBusy,
         topBarLeft = {
@@ -69,7 +70,7 @@ fun ConfirmKeyScreen(
                 text = stringResource(R.string.nav_back),
                 style = MaterialTheme.typography.labelSmall,
                 fontFamily = JetBrainsMonoFontFamily,
-                color = colors.textSecondary,
+                color = colors.onSurfaceVariant,
                 modifier = Modifier
                     .clickable(role = Role.Button, onClick = onBackClick)
                     .padding(vertical = 8.dp)
@@ -80,7 +81,7 @@ fun ConfirmKeyScreen(
                 text = stringResource(R.string.step_2_of_3),
                 style = MaterialTheme.typography.labelSmall,
                 fontFamily = JetBrainsMonoFontFamily,
-                color = colors.textSecondary
+                color = colors.onSurfaceVariant
             )
         },
         modifier = modifier

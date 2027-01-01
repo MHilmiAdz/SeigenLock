@@ -11,12 +11,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,9 +43,9 @@ import com.example.seigenlock.data.AppSettings
 import com.example.seigenlock.data.AppearanceMode
 import com.example.seigenlock.data.SessionUnlockStore
 import com.example.seigenlock.service.AppLockMonitorService
+import com.example.seigenlock.ui.screens.apps.AddAppsScreen
 import com.example.seigenlock.ui.screens.apps.AppListViewModel
-import com.example.seigenlock.ui.screens.apps.LockedAppsHomeScreen
-import com.example.seigenlock.ui.screens.apps.ModifyLockedAppsScreen
+import com.example.seigenlock.ui.screens.apps.ProtectedAppsScreen
 import com.example.seigenlock.ui.screens.lockgate.LockGateContent
 import com.example.seigenlock.ui.screens.lockgate.LockGateViewModel
 import com.example.seigenlock.ui.screens.onboarding.ConfirmKeyScreen
@@ -71,8 +68,8 @@ private object Routes {
     const val CREATE_KEY = "create_key"
     const val CONFIRM_KEY = "confirm_key"
     const val RECOVERY_ACCESS = "recovery_access"
-    const val LOCKED_APPS = "locked_apps"
-    const val MODIFY_LOCKED_APPS = "modify_locked_apps"
+    const val PROTECTED_APPS = "protected_apps"
+    const val ADD_APPS = "add_apps"
     const val SETTINGS = "settings"
     const val CHANGE_KEY = "change_key"
 }
@@ -103,7 +100,7 @@ class MainActivity : AppCompatActivity() {
 
             if (!initialLoaded) {
                 SeigenLockTheme(appearanceMode = AppearanceMode.DARK) {
-                    Surface(modifier = Modifier.fillMaxSize(), color = SeigenTheme.colors.bgCanvas) {}
+                    Surface(modifier = Modifier.fillMaxSize(), color = SeigenTheme.colors.surface) {}
                 }
                 return@setContent
             }
@@ -139,9 +136,12 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 }
-                val am = getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+                val am = getSystemService(ACTIVITY_SERVICE) as? ActivityManager
                 am?.appTasks?.forEach { task ->
-                    runCatching { task.setExcludeFromRecents(settings.hideInRecents) }
+                    try {
+                        task.setExcludeFromRecents(settings.hideInRecents)
+                    } catch (_: Exception) {
+                    }
                 }
             }
 
@@ -151,57 +151,53 @@ class MainActivity : AppCompatActivity() {
 
             SeigenLockTheme(appearanceMode = settings.appearanceMode) {
                 val reducedMotion = SeigenTheme.reducedMotion
-                Surface(modifier = Modifier.fillMaxSize(), color = SeigenTheme.colors.bgCanvas) {
+                Surface(modifier = Modifier.fillMaxSize(), color = SeigenTheme.colors.surface) {
                     Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
                         AnimatedContent(
                             targetState = selfLocked,
                             transitionSpec = {
                                 if (!targetState) {
-                                    (EnterTransition.None togetherWith if (reducedMotion) {
-                                        ExitTransition.None
-                                    } else {
-                                        slideOutVertically(
-                                            tween(SeigenMotion.SHEET_MS, easing = SeigenMotion.SheetDrawerEasing)
-                                        ) { -it }
-                                    }).apply {
+                                    (SeigenMotion.vaultUnlockRevealEnter(reducedMotion) togetherWith
+                                        SeigenMotion.vaultUnlockRevealExit(reducedMotion)).apply {
                                         targetContentZIndex = 0f
                                     }
                                 } else {
-                                    ((if (reducedMotion) {
-                                        EnterTransition.None
-                                    } else {
-                                        slideInVertically(
-                                            tween(SeigenMotion.SHEET_MS, easing = SeigenMotion.SheetDrawerEasing)
-                                        ) { -it }
-                                    }) togetherWith ExitTransition.None).apply {
+                                    (SeigenMotion.vaultSealEnter(reducedMotion) togetherWith
+                                        ExitTransition.None).apply {
                                         targetContentZIndex = 1f
                                     }
                                 }
                             },
-                            label = "self_lock_slide"
+                            label = "self_lock_reveal"
                         ) { locked ->
-                            if (locked) {
-                                SelfLockGate(
-                                    activity = this@MainActivity,
-                                    container = container,
-                                    onUnlocked = { resumeTick++ }
-                                )
-                            } else {
-                                SeigenNavHost(
-                                    activity = this@MainActivity,
-                                    container = container,
-                                    initialOnboardingDone = settings.onboardingCompleted,
-                                    resumeTick = resumeTick,
-                                    onRequestNotifications = {
-                                        if (!hasPromptedNotifications &&
-                                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                                            !container.permissionChecker.hasNotificationPermission(this@MainActivity)
-                                        ) {
-                                            hasPromptedNotifications = true
-                                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(SeigenTheme.colors.surface)
+                            ) {
+                                if (locked) {
+                                    SelfLockGate(
+                                        activity = this@MainActivity,
+                                        container = container,
+                                        onUnlocked = { resumeTick++ }
+                                    )
+                                } else {
+                                    SeigenNavHost(
+                                        activity = this@MainActivity,
+                                        container = container,
+                                        initialOnboardingDone = settings.onboardingCompleted,
+                                        resumeTick = resumeTick,
+                                        onRequestNotifications = {
+                                            if (!hasPromptedNotifications &&
+                                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                                !container.permissionChecker.hasNotificationPermission(this@MainActivity)
+                                            ) {
+                                                hasPromptedNotifications = true
+                                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                            }
                                         }
-                                    }
-                                )
+                                    )
+                                }
                             }
                         }
                     }
@@ -276,7 +272,7 @@ private fun SeigenNavHost(
     val navController = rememberNavController()
     val reducedMotion = SeigenTheme.reducedMotion
     val startRoute = remember(initialOnboardingDone) {
-        if (initialOnboardingDone) Routes.LOCKED_APPS else Routes.WELCOME
+        if (initialOnboardingDone) Routes.PROTECTED_APPS else Routes.WELCOME
     }
 
     val onboardingVm: OnboardingViewModel = viewModel(
@@ -345,170 +341,240 @@ private fun SeigenNavHost(
         popExitTransition = { SeigenMotion.slideBackExit(reducedMotion) }
     ) {
         composable(Routes.WELCOME) {
-            WelcomeScreen(
-                onGetStarted = {
-                    onboardingVm.startSetup()
-                    navController.navigate(Routes.CREATE_KEY)
-                }
-            )
+            OpaqueScreenContainer {
+                WelcomeScreen(
+                    onGetStarted = {
+                        onboardingVm.startSetup()
+                        navController.navigate(Routes.CREATE_KEY)
+                    }
+                )
+            }
         }
 
         composable(Routes.CREATE_KEY) {
-            val state by onboardingVm.uiState.collectAsStateWithLifecycle()
-            LaunchedEffect(state.step) {
-                if (state.step == OnboardingStep.CONFIRM_KEY) {
-                    navController.navigate(Routes.CONFIRM_KEY)
+            OpaqueScreenContainer {
+                val state by onboardingVm.uiState.collectAsStateWithLifecycle()
+                LaunchedEffect(state.step) {
+                    if (state.step == OnboardingStep.CONFIRM_KEY) {
+                        navController.navigate(Routes.CONFIRM_KEY)
+                    }
                 }
+                CreateKeyScreen(
+                    uiState = state,
+                    onDigitPress = onboardingVm::onCreateDigit,
+                    onBackspacePress = onboardingVm::onCreateBackspace
+                )
             }
-            CreateKeyScreen(
-                uiState = state,
-                onDigitPress = onboardingVm::onCreateDigit,
-                onBackspacePress = onboardingVm::onCreateBackspace
-            )
         }
 
         composable(Routes.CONFIRM_KEY) {
-            val state by onboardingVm.uiState.collectAsStateWithLifecycle()
-            LaunchedEffect(state.step) {
-                if (state.step == OnboardingStep.RECOVERY_ACCESS) {
-                    navController.navigate(Routes.RECOVERY_ACCESS) {
-                        popUpTo(Routes.WELCOME) { inclusive = true }
+            OpaqueScreenContainer {
+                val state by onboardingVm.uiState.collectAsStateWithLifecycle()
+                LaunchedEffect(state.step) {
+                    if (state.step == OnboardingStep.RECOVERY_ACCESS) {
+                        navController.navigate(Routes.RECOVERY_ACCESS) {
+                            popUpTo(Routes.WELCOME) { inclusive = true }
+                        }
                     }
+                }
+                ConfirmKeyScreen(
+                    uiState = state,
+                    onDigitPress = onboardingVm::onConfirmDigit,
+                    onBackspacePress = onboardingVm::onConfirmBackspace,
+                    onBackClick = {
+                        onboardingVm.backToCreateKey()
+                        navController.popBackStack()
+                    }
+                )
+            }
+        }
+
+        composable(
+            route = Routes.RECOVERY_ACCESS,
+            exitTransition = {
+                if (targetState.destination.route == Routes.PROTECTED_APPS) {
+                    SeigenMotion.vaultUnlockRevealExit(reducedMotion)
+                } else {
+                    SeigenMotion.slideForwardExit(reducedMotion)
                 }
             }
-            ConfirmKeyScreen(
-                uiState = state,
-                onDigitPress = onboardingVm::onConfirmDigit,
-                onBackspacePress = onboardingVm::onConfirmBackspace,
-                onBackClick = {
-                    onboardingVm.backToCreateKey()
-                    navController.popBackStack()
+        ) {
+            OpaqueScreenContainer {
+                val state by onboardingVm.uiState.collectAsStateWithLifecycle()
+                LaunchedEffect(state.step) {
+                    if (state.step == OnboardingStep.COMPLETED) {
+                        navController.navigate(Routes.PROTECTED_APPS) {
+                            popUpTo(Routes.RECOVERY_ACCESS) { inclusive = true }
+                        }
+                    }
                 }
-            )
+                RecoveryAccessScreen(
+                    uiState = state,
+                    onLinkFingerprint = {
+                        container.biometricRecoveryManager.enrollCreatorFingerprint(
+                            activity = activity,
+                            title = activity.getString(R.string.biometric_enroll_title),
+                            subtitle = activity.getString(R.string.biometric_enroll_subtitle),
+                            negativeButtonText = activity.getString(R.string.biometric_cancel),
+                            onSuccess = onboardingVm::onFingerprintLinked,
+                            onError = onboardingVm::onFingerprintError
+                        )
+                    },
+                    onRequestUsageAccess = {
+                        try {
+                            activity.startActivity(container.permissionChecker.usageAccessSettingsIntent())
+                        } catch (_: Exception) {
+                        }
+                    },
+                    onRequestOverlayPermission = {
+                        try {
+                            activity.startActivity(container.permissionChecker.overlaySettingsIntent(activity))
+                        } catch (_: Exception) {
+                        }
+                    },
+                    onContinue = onboardingVm::completeOnboarding
+                )
+            }
         }
 
-        composable(Routes.RECOVERY_ACCESS) {
-            val state by onboardingVm.uiState.collectAsStateWithLifecycle()
-            LaunchedEffect(state.step) {
-                if (state.step == OnboardingStep.COMPLETED) {
-                    navController.navigate(Routes.LOCKED_APPS) {
-                        popUpTo(Routes.RECOVERY_ACCESS) { inclusive = true }
-                    }
+        composable(
+            route = Routes.PROTECTED_APPS,
+            enterTransition = {
+                if (initialState.destination.route == Routes.RECOVERY_ACCESS) {
+                    SeigenMotion.vaultUnlockRevealEnter(reducedMotion)
+                } else {
+                    SeigenMotion.slideForwardEnter(reducedMotion)
+                }
+            },
+            exitTransition = {
+                if (targetState.destination.route == Routes.ADD_APPS) {
+                    SeigenMotion.modalBackdropExit(reducedMotion)
+                } else {
+                    SeigenMotion.slideForwardExit(reducedMotion)
+                }
+            },
+            popEnterTransition = {
+                if (initialState.destination.route == Routes.ADD_APPS) {
+                    SeigenMotion.modalBackdropEnter(reducedMotion)
+                } else {
+                    SeigenMotion.slideBackEnter(reducedMotion)
                 }
             }
-            RecoveryAccessScreen(
-                uiState = state,
-                onLinkFingerprint = {
-                    container.biometricRecoveryManager.enrollCreatorFingerprint(
-                        activity = activity,
-                        title = activity.getString(R.string.biometric_enroll_title),
-                        subtitle = activity.getString(R.string.biometric_enroll_subtitle),
-                        negativeButtonText = activity.getString(R.string.biometric_cancel),
-                        onSuccess = onboardingVm::onFingerprintLinked,
-                        onError = onboardingVm::onFingerprintError
-                    )
-                },
-                onRequestUsageAccess = {
-                    runCatching {
-                        activity.startActivity(container.permissionChecker.usageAccessSettingsIntent())
+        ) {
+            OpaqueScreenContainer {
+                val state by appListVm.uiState.collectAsStateWithLifecycle()
+                ProtectedAppsScreen(
+                    uiState = state,
+                    loadIcon = container.installedAppsRepository::getAppIcon,
+                    onSetAppPaused = appListVm::setAppPaused,
+                    onAddAppsClick = {
+                        appListVm.beginAddApps()
+                        navController.navigate(Routes.ADD_APPS)
+                    },
+                    onEnterEditMode = appListVm::enterEditMode,
+                    onExitEditMode = appListVm::exitEditMode,
+                    onToggleEditSelection = appListVm::toggleEditSelection,
+                    onToggleSelectAll = appListVm::toggleSelectAllForEdit,
+                    onConfirmRemoveSelected = appListVm::removeSelectedFromWatchlist,
+                    onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                    onFixPermissions = {
+                        val checker = container.permissionChecker
+                        val intent = if (!checker.hasUsageStatsAccess(activity)) {
+                            checker.usageAccessSettingsIntent()
+                        } else {
+                            checker.overlaySettingsIntent(activity)
+                        }
+                        try {
+                            activity.startActivity(intent)
+                        } catch (_: Exception) {
+                        }
                     }
-                },
-                onRequestOverlayPermission = {
-                    runCatching {
-                        activity.startActivity(container.permissionChecker.overlaySettingsIntent(activity))
-                    }
-                },
-                onContinue = onboardingVm::completeOnboarding
-            )
+                )
+            }
         }
 
-        composable(Routes.LOCKED_APPS) {
-            val state by appListVm.uiState.collectAsStateWithLifecycle()
-            LockedAppsHomeScreen(
-                uiState = state,
-                loadIcon = container.installedAppsRepository::getAppIcon,
-                onDisableAppLock = appListVm::unlockApp,
-                onModifyLockedApps = {
-                    appListVm.beginModifyingLockedApps()
-                    navController.navigate(Routes.MODIFY_LOCKED_APPS)
-                },
-                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                onFixPermissions = {
-                    val checker = container.permissionChecker
-                    val intent = if (!checker.hasUsageStatsAccess(activity)) {
-                        checker.usageAccessSettingsIntent()
-                    } else {
-                        checker.overlaySettingsIntent(activity)
+        composable(
+            route = Routes.ADD_APPS,
+            enterTransition = { SeigenMotion.modalSheetEnter(reducedMotion) },
+            popExitTransition = { SeigenMotion.modalSheetExit(reducedMotion) }
+        ) {
+            OpaqueScreenContainer {
+                val state by appListVm.uiState.collectAsStateWithLifecycle()
+                AddAppsScreen(
+                    uiState = state,
+                    loadIcon = container.installedAppsRepository::getAppIcon,
+                    onSearchChange = appListVm::onAddSearchQueryChange,
+                    onToggleSelect = appListVm::toggleAddSelection,
+                    onBackClick = { navController.popBackStack() },
+                    onAddSelectedClick = {
+                        if (appListVm.commitAddApps()) {
+                            onRequestNotifications()
+                        }
+                        navController.popBackStack()
                     }
-                    runCatching { activity.startActivity(intent) }
-                }
-            )
-        }
-
-        composable(Routes.MODIFY_LOCKED_APPS) {
-            val state by appListVm.uiState.collectAsStateWithLifecycle()
-            ModifyLockedAppsScreen(
-                uiState = state,
-                loadIcon = container.installedAppsRepository::getAppIcon,
-                onSearchChange = appListVm::onSearchQueryChange,
-                onFilterChange = appListVm::onFilterChange,
-                onToggleDraftApp = appListVm::toggleDraftAppLock,
-                onBackClick = {
-                    appListVm.discardDraftLockedApps()
-                    navController.popBackStack()
-                },
-                onDoneClick = {
-                    val addedNew = appListVm.commitDraftLockedApps()
-                    if (addedNew) onRequestNotifications()
-                    navController.popBackStack()
-                }
-            )
+                )
+            }
         }
 
         composable(Routes.SETTINGS) {
-            val settings by settingsVm.settings.collectAsStateWithLifecycle()
-            val bioAvail by settingsVm.biometricAvailability.collectAsStateWithLifecycle()
-            val bioMsg by settingsVm.biometricMessage.collectAsStateWithLifecycle()
-            SettingsScreen(
-                settings = settings,
-                biometricAvailability = bioAvail,
-                biometricMessage = bioMsg,
-                onBackToApps = { navController.popBackStack() },
-                onChangeKeyClick = {
-                    settingsVm.resetChangeKeyFlow()
-                    navController.navigate(Routes.CHANGE_KEY)
-                },
-                onLinkFingerprint = {
-                    container.biometricRecoveryManager.enrollCreatorFingerprint(
-                        activity = activity,
-                        title = activity.getString(R.string.biometric_enroll_title),
-                        subtitle = activity.getString(R.string.biometric_enroll_subtitle),
-                        negativeButtonText = activity.getString(R.string.biometric_cancel),
-                        onSuccess = { settingsVm.setFingerprintLinked(true) },
-                        onError = settingsVm::setBiometricMessage
-                    )
-                },
-                onUnlinkFingerprint = { settingsVm.setFingerprintLinked(false) },
-                onSelectReLockTiming = settingsVm::setReLockTiming,
-                onToggleScrambleKeypad = settingsVm::setScrambleKeypad,
-                onToggleHideInRecents = settingsVm::setHideInRecents,
-                onSelectAppearanceMode = settingsVm::setAppearanceMode
-            )
+            OpaqueScreenContainer {
+                val settings by settingsVm.settings.collectAsStateWithLifecycle()
+                val bioAvail by settingsVm.biometricAvailability.collectAsStateWithLifecycle()
+                val bioMsg by settingsVm.biometricMessage.collectAsStateWithLifecycle()
+                SettingsScreen(
+                    settings = settings,
+                    biometricAvailability = bioAvail,
+                    biometricMessage = bioMsg,
+                    onBackToApps = { navController.popBackStack() },
+                    onChangeKeyClick = {
+                        settingsVm.resetChangeKeyFlow()
+                        navController.navigate(Routes.CHANGE_KEY)
+                    },
+                    onLinkFingerprint = {
+                        container.biometricRecoveryManager.enrollCreatorFingerprint(
+                            activity = activity,
+                            title = activity.getString(R.string.biometric_enroll_title),
+                            subtitle = activity.getString(R.string.biometric_enroll_subtitle),
+                            negativeButtonText = activity.getString(R.string.biometric_cancel),
+                            onSuccess = { settingsVm.setFingerprintLinked(true) },
+                            onError = settingsVm::setBiometricMessage
+                        )
+                    },
+                    onUnlinkFingerprint = { settingsVm.setFingerprintLinked(false) },
+                    onSelectReLockTiming = settingsVm::setReLockTiming,
+                    onToggleScrambleKeypad = settingsVm::setScrambleKeypad,
+                    onToggleHideInRecents = settingsVm::setHideInRecents,
+                    onSelectAppearanceMode = settingsVm::setAppearanceMode
+                )
+            }
         }
 
         composable(Routes.CHANGE_KEY) {
-            val state by settingsVm.changeKeyState.collectAsStateWithLifecycle()
-            LaunchedEffect(state.step) {
-                if (state.step == ChangeKeyStep.DONE) {
-                    navController.popBackStack()
+            OpaqueScreenContainer {
+                val state by settingsVm.changeKeyState.collectAsStateWithLifecycle()
+                LaunchedEffect(state.step) {
+                    if (state.step == ChangeKeyStep.DONE) {
+                        navController.popBackStack()
+                    }
                 }
+                ChangeKeyScreen(
+                    uiState = state,
+                    onDigitPress = settingsVm::onChangeKeyDigit,
+                    onBackspacePress = settingsVm::onChangeKeyBackspace,
+                    onBackClick = { navController.popBackStack() }
+                )
             }
-            ChangeKeyScreen(
-                uiState = state,
-                onDigitPress = settingsVm::onChangeKeyDigit,
-                onBackspacePress = settingsVm::onChangeKeyBackspace,
-                onBackClick = { navController.popBackStack() }
-            )
         }
+    }
+}
+
+@Composable
+private fun OpaqueScreenContainer(content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(SeigenTheme.colors.surface)
+    ) {
+        content()
     }
 }

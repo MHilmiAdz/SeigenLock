@@ -1,6 +1,5 @@
 package com.example.seigenlock.service
 
-import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -91,7 +90,10 @@ class AppLockMonitorService : Service() {
     override fun onDestroy() {
         stopPolling()
         screenReceiver?.let {
-            runCatching { unregisterReceiver(it) }
+            try {
+                unregisterReceiver(it)
+            } catch (_: Exception) {
+            }
             screenReceiver = null
         }
         serviceScope.cancel()
@@ -99,12 +101,12 @@ class AppLockMonitorService : Service() {
     }
 
     private fun startPollingIfInteractive() {
-        val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val powerManager = getSystemService(POWER_SERVICE) as? PowerManager
         if (powerManager != null && !powerManager.isInteractive) return
         if (pollingJob?.isActive == true) return
 
         val container = (application as SeigenLockApplication).container
-        val usageStats = getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager ?: return
+        val usageStats = getSystemService(USAGE_STATS_SERVICE) as? UsageStatsManager ?: return
 
         pollingJob = serviceScope.launch {
             while (isActive) {
@@ -181,7 +183,7 @@ class AppLockMonitorService : Service() {
     }
 
     private fun updateNotification(lockedCount: Int) {
-        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        val nm = getSystemService(NOTIFICATION_SERVICE) as? NotificationManager ?: return
         nm.notify(NOTIFICATION_ID, buildNotification(lockedCount))
     }
 
@@ -205,7 +207,7 @@ class AppLockMonitorService : Service() {
 
     private fun ensureNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+            val nm = getSystemService(NOTIFICATION_SERVICE) as? NotificationManager ?: return
             val channel = NotificationChannel(
                 CHANNEL_ID,
                 getString(R.string.monitor_channel_name),
@@ -237,10 +239,7 @@ class AppLockMonitorService : Service() {
                 try {
                     ContextCompat.startForegroundService(context, intent)
                 } catch (_: Exception) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        // Ignore ForegroundServiceStartNotAllowedException when started from background
-                        runCatching { ForegroundServiceStartNotAllowedException::class.java }
-                    }
+                    // Ignore ForegroundServiceStartNotAllowedException when started from background
                 }
             } else {
                 context.stopService(intent)

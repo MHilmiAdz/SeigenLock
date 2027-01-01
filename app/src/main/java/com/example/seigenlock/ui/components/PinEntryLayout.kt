@@ -3,6 +3,7 @@ package com.example.seigenlock.ui.components
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -18,13 +19,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +53,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.seigenlock.R
+import com.example.seigenlock.ui.theme.JetBrainsMonoFontFamily
 import com.example.seigenlock.ui.theme.PinDigitTextStyle
 import com.example.seigenlock.ui.theme.SeigenMotion
 import com.example.seigenlock.ui.theme.SeigenTheme
@@ -71,6 +73,8 @@ fun PinEntryLayout(
     topBarLeft: @Composable () -> Unit = {},
     topBarRight: @Composable () -> Unit = {},
     isError: Boolean = false,
+    errorBadgeText: String? = null,
+    hollowErrorDots: Boolean = false,
     showAllDotsError: Boolean = false,
     shakeTrigger: Int = 0,
     digitsOrder: List<Int> = DEFAULT_KEYPAD_DIGITS,
@@ -102,7 +106,11 @@ fun PinEntryLayout(
 
     val safeDigits = if (digitsOrder.size == 10) digitsOrder else DEFAULT_KEYPAD_DIGITS
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.surface)
+    ) {
         SeigenTopBar(leftContent = topBarLeft, rightContent = topBarRight)
 
         BoxWithConstraints(
@@ -129,27 +137,25 @@ fun PinEntryLayout(
                     ) {
                         SeigenLogoMark(width = 44.dp)
                         Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = if (isError) colors.statusBreach else colors.textPrimary,
-                            textAlign = TextAlign.Center
+                        PinHeaderHeading(
+                            title = title,
+                            errorBadgeText = errorBadgeText
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = subtitle,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (isError && !showAllDotsError) colors.statusBreach else colors.textSecondary,
+                            color = if (isError) colors.onErrorRedContainer else colors.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
-                        Spacer(modifier = Modifier.height(20.dp))
+                        Spacer(modifier = Modifier.height(18.dp))
                         PinDotsRow(
-                            filledCount = if (showAllDotsError) SEIGEN_PIN_LENGTH else enteredCount,
-                            isError = isError || showAllDotsError,
+                            filledCount = if (showAllDotsError || hollowErrorDots) SEIGEN_PIN_LENGTH else enteredCount,
+                            hollowError = hollowErrorDots || isError,
                             modifier = Modifier.offset { IntOffset(shakeOffsetPx.value.roundToInt(), 0) }
                         )
                         if (bottomActionText != null && onBottomActionClick != null) {
-                            Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(14.dp))
                             ForgotKeyAction(text = bottomActionText, onClick = onBottomActionClick)
                         }
                     }
@@ -190,25 +196,38 @@ fun PinEntryLayout(
                     ) {
                         SeigenLogoMark(width = logoWidth)
                         Spacer(modifier = Modifier.height(if (isCompactPortrait) 12.dp else 20.dp))
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = if (isError) colors.statusBreach else colors.textPrimary,
-                            textAlign = TextAlign.Center
+                        PinHeaderHeading(
+                            title = title,
+                            errorBadgeText = errorBadgeText
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (isError && !showAllDotsError) colors.statusBreach else colors.textSecondary,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(if (isCompactPortrait) 20.dp else 28.dp))
-                        PinDotsRow(
-                            filledCount = if (showAllDotsError) SEIGEN_PIN_LENGTH else enteredCount,
-                            isError = isError || showAllDotsError,
-                            modifier = Modifier.offset { IntOffset(shakeOffsetPx.value.roundToInt(), 0) }
-                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        if (errorBadgeText != null) {
+                            PinDotsRow(
+                                filledCount = SEIGEN_PIN_LENGTH,
+                                hollowError = true,
+                                modifier = Modifier.offset { IntOffset(shakeOffsetPx.value.roundToInt(), 0) }
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onErrorRedContainer,
+                                textAlign = TextAlign.Center
+                            )
+                        } else {
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (isError) colors.onErrorRedContainer else colors.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(if (isCompactPortrait) 20.dp else 28.dp))
+                            PinDotsRow(
+                                filledCount = if (showAllDotsError || hollowErrorDots) SEIGEN_PIN_LENGTH else enteredCount,
+                                hollowError = hollowErrorDots || isError,
+                                modifier = Modifier.offset { IntOffset(shakeOffsetPx.value.roundToInt(), 0) }
+                            )
+                        }
                     }
 
                     Column(
@@ -237,6 +256,40 @@ fun PinEntryLayout(
 }
 
 @Composable
+private fun PinHeaderHeading(
+    title: String,
+    errorBadgeText: String?
+) {
+    val colors = SeigenTheme.colors
+    if (errorBadgeText != null) {
+        Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = colors.errorRed,
+            modifier = Modifier.height(32.dp)
+        ) {
+            Box(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = errorBadgeText,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = JetBrainsMonoFontFamily,
+                    color = colors.onErrorRed
+                )
+            }
+        }
+    } else {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineMedium,
+            color = colors.onSurface,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
 private fun ForgotKeyAction(
     text: String,
     onClick: () -> Unit
@@ -253,7 +306,7 @@ private fun ForgotKeyAction(
             text = text,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
-            color = colors.accentCyan
+            color = colors.accentBlue
         )
     }
 }
@@ -262,7 +315,7 @@ private fun ForgotKeyAction(
 fun PinDotsRow(
     filledCount: Int,
     modifier: Modifier = Modifier,
-    isError: Boolean = false,
+    hollowError: Boolean = false,
     isSuccess: Boolean = false
 ) {
     val colors = SeigenTheme.colors
@@ -276,33 +329,29 @@ fun PinDotsRow(
     ) {
         repeat(SEIGEN_PIN_LENGTH) { index ->
             val isFilled = index < filledCount
-            val isLatest = index == filledCount - 1
             val scale by animateFloatAsState(
-                targetValue = if (isFilled && !reducedMotion) 1.08f else 1f,
-                animationSpec = SeigenMotion.PinDotSpring,
+                targetValue = if (isFilled && !hollowError && !reducedMotion) 1.08f else 1f,
+                animationSpec = SeigenMotion.ExpressiveSpring,
                 label = "pin_dot_scale_$index"
             )
             val fillColor by animateColorAsState(
                 targetValue = when {
-                    isError -> colors.statusBreachSolid
-                    isSuccess && isLatest -> colors.statusUnlocked
-                    isSuccess -> colors.statusUnlockedSolid
-                    isFilled && isLatest -> colors.brandLuminous
-                    isFilled -> colors.brandPrimary
+                    hollowError -> Color.Transparent
+                    isSuccess -> colors.accentJade
+                    isFilled -> colors.accentBlue
                     else -> Color.Transparent
                 },
-                animationSpec = tween(durationMillis = if (reducedMotion) 120 else 140),
+                animationSpec = tween(durationMillis = if (reducedMotion) 100 else 130),
                 label = "pin_dot_fill_$index"
             )
             val borderColor by animateColorAsState(
                 targetValue = when {
-                    isError -> colors.statusBreachSolid
-                    isSuccess -> colors.statusUnlocked
-                    isFilled && isLatest -> colors.brandLuminous
-                    isFilled -> colors.brandPrimary
-                    else -> colors.borderStrong
+                    hollowError -> colors.errorRed
+                    isSuccess -> colors.accentJade
+                    isFilled -> colors.accentBlue
+                    else -> colors.outline
                 },
-                animationSpec = tween(durationMillis = if (reducedMotion) 120 else 140),
+                animationSpec = tween(durationMillis = if (reducedMotion) 100 else 130),
                 label = "pin_dot_border_$index"
             )
 
@@ -312,7 +361,11 @@ fun PinDotsRow(
                     .scale(scale)
                     .clip(CircleShape)
                     .background(fillColor)
-                    .border(width = 1.5.dp, color = borderColor, shape = CircleShape)
+                    .border(
+                        width = if (hollowError) 1.75.dp else 1.5.dp,
+                        color = borderColor,
+                        shape = CircleShape
+                    )
             )
         }
     }
@@ -334,7 +387,7 @@ private fun PinKeypadGrid(
     val colors = SeigenTheme.colors
 
     Column(
-        modifier = modifier.alpha(if (enabled) 1f else 0.38f),
+        modifier = modifier.alpha(if (enabled) 1f else 0.35f),
         verticalArrangement = Arrangement.spacedBy(verticalGap),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -378,13 +431,13 @@ private fun PinKeypadGrid(
                 modifier = Modifier.size(keySize),
                 shape = CircleShape,
                 color = Color.Transparent,
-                border = BorderStroke(1.dp, colors.borderHairline)
+                border = BorderStroke(1.dp, colors.outlineVariant)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = SeigenIcons.Backspace,
                         contentDescription = stringResource(R.string.cd_backspace),
-                        tint = colors.textPrimary.copy(alpha = if (backspaceEnabled) 1f else 0.35f),
+                        tint = colors.onSurface.copy(alpha = if (backspaceEnabled) 1f else 0.35f),
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -405,25 +458,22 @@ private fun KeypadCircleButton(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed && enabled && !reducedMotion) 0.96f else 1f,
-        animationSpec = tween(durationMillis = SeigenMotion.KEYPAD_PRESS_MS, easing = SeigenMotion.PressOutEasing),
-        label = "key_scale_$digit"
+    val cornerRadius by animateDpAsState(
+        targetValue = if (isPressed && enabled && !reducedMotion) 24.dp else size / 2,
+        animationSpec = SeigenMotion.ExpressiveDpSpring,
+        label = "key_morph_$digit"
     )
-    val bgColor = if (isPressed && enabled) colors.bgKeypadPressed else colors.bgKeypad
-    val borderColor = if (isPressed && enabled) colors.brandLuminous else colors.borderHairline
+    val bgColor = if (isPressed && enabled) colors.primary else colors.surfaceContainerHigh
+    val contentColor = if (isPressed && enabled) colors.onPrimary else colors.onSurface
 
     Surface(
         onClick = onClick,
         enabled = enabled,
         interactionSource = interactionSource,
-        modifier = Modifier
-            .size(size)
-            .scale(scale),
-        shape = CircleShape,
+        modifier = Modifier.size(size),
+        shape = RoundedCornerShape(cornerRadius),
         color = bgColor,
-        border = BorderStroke(1.dp, borderColor),
-        contentColor = if (isPressed && enabled && colors.isDark) Color.White else colors.textPrimary
+        contentColor = contentColor
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(

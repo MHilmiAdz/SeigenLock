@@ -4,7 +4,6 @@ import android.graphics.drawable.Drawable
 import com.example.seigenlock.data.AppCatalog
 import com.example.seigenlock.data.AppSettings
 import com.example.seigenlock.data.InstalledApp
-import com.example.seigenlock.ui.screens.apps.AppFilterMode
 import com.example.seigenlock.ui.screens.apps.AppListViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -47,7 +46,7 @@ class AppListViewModelTest {
     }
 
     @Test
-    fun lockedItemsShowsOnlySavedLockedAppsAndUnlockAppRemovesIt() = runTest {
+    fun watchlistMigration_includesLegacyLockedPackages() = runTest {
         val repo = FakeSettingsRepository(
             AppSettings(lockedPackages = setOf("com.example.photos"))
         )
@@ -55,118 +54,120 @@ class AppListViewModelTest {
         val collector = launch { vm.uiState.collect() }
         advanceUntilIdle()
 
-        assertEquals(3, vm.uiState.value.totalCount)
-        assertEquals(1, vm.uiState.value.savedLockedCount)
-        assertEquals(listOf("com.example.photos"), vm.uiState.value.lockedItems.map { it.app.packageName })
-
-        vm.updatePermissions(hasUsageAccess = false, hasOverlayPermission = true)
-        advanceUntilIdle()
-        assertTrue(vm.uiState.value.missingPermissions)
-
-        vm.unlockApp("com.example.photos")
-        advanceUntilIdle()
-        assertEquals(0, vm.uiState.value.savedLockedCount)
-        assertTrue(vm.uiState.value.lockedItems.isEmpty())
-        assertTrue(repo.current.lockedPackages.isEmpty())
-
-        collector.cancel()
-    }
-
-    @Test
-    fun draftDiscardLeavesSavedPackagesUntouched() = runTest {
-        val repo = FakeSettingsRepository(
-            AppSettings(lockedPackages = setOf("com.example.photos"))
+        assertEquals(1, vm.uiState.value.watchlistCount)
+        assertEquals(1, vm.uiState.value.lockedCount)
+        assertEquals(listOf("com.example.photos"), vm.uiState.value.watchlistItems.map { it.app.packageName })
+        assertTrue(vm.uiState.value.watchlistItems.first().isLocked)
+        assertEquals(
+            listOf("com.example.bank", "com.example.notes"),
+            vm.uiState.value.addCandidates.map { it.packageName }
         )
-        val vm = AppListViewModel(testCatalog, repo)
-        val collector = launch { vm.uiState.collect() }
-        advanceUntilIdle()
-
-        vm.beginModifyingLockedApps()
-        vm.toggleDraftAppLock("com.example.notes")
-        vm.toggleDraftAppLock("com.example.photos")
-        advanceUntilIdle()
-
-        assertEquals(1, vm.uiState.value.draftLockedCount)
-        assertEquals(setOf("com.example.photos"), repo.current.lockedPackages)
-        assertEquals(listOf("com.example.photos"), vm.uiState.value.lockedItems.map { it.app.packageName })
-
-        vm.discardDraftLockedApps()
-        advanceUntilIdle()
-
-        assertEquals(setOf("com.example.photos"), repo.current.lockedPackages)
-        assertEquals(1, vm.uiState.value.draftLockedCount)
 
         collector.cancel()
     }
 
     @Test
-    fun commitDraftPersistsSelectionAndReportsNewlyLockedApps() = runTest {
-        val repo = FakeSettingsRepository(
-            AppSettings(lockedPackages = setOf("com.example.photos"))
-        )
-        val vm = AppListViewModel(testCatalog, repo)
-        val collector = launch { vm.uiState.collect() }
-        advanceUntilIdle()
-
-        vm.beginModifyingLockedApps()
-        vm.toggleDraftAppLock("com.example.bank")
-        advanceUntilIdle()
-        val addedNew = vm.commitDraftLockedApps()
-        advanceUntilIdle()
-
-        assertTrue(addedNew)
-        assertEquals(setOf("com.example.photos", "com.example.bank"), repo.current.lockedPackages)
-        assertEquals(2, vm.uiState.value.savedLockedCount)
-
-        vm.beginModifyingLockedApps()
-        vm.toggleDraftAppLock("com.example.bank")
-        advanceUntilIdle()
-        val removedOnly = vm.commitDraftLockedApps()
-        advanceUntilIdle()
-
-        assertFalse(removedOnly)
-        assertEquals(setOf("com.example.photos"), repo.current.lockedPackages)
-
-        collector.cancel()
-    }
-
-    @Test
-    fun searchAndFilterReflectActiveDraftState() = runTest {
+    fun addApps_addsAsLockedAndExcludesFromCandidates() = runTest {
         val repo = FakeSettingsRepository()
         val vm = AppListViewModel(testCatalog, repo)
         val collector = launch { vm.uiState.collect() }
         advanceUntilIdle()
 
-        vm.beginModifyingLockedApps()
-        vm.toggleDraftAppLock("com.example.notes")
-        vm.toggleDraftAppLock("com.example.photos")
+        vm.beginAddApps()
+        vm.onAddSearchQueryChange("not")
         advanceUntilIdle()
+        assertEquals(listOf("com.example.notes"), vm.uiState.value.addCandidates.map { it.packageName })
 
-        assertEquals(2, vm.uiState.value.draftLockedCount)
-        assertEquals(0, vm.uiState.value.savedLockedCount)
-
-        vm.onFilterChange(AppFilterMode.LOCKED)
+        vm.toggleAddSelection("com.example.notes")
+        vm.onAddSearchQueryChange("")
+        vm.toggleAddSelection("com.example.photos")
         advanceUntilIdle()
-        assertEquals(
-            listOf("com.example.notes", "com.example.photos"),
-            vm.uiState.value.draftItems.map { it.app.packageName }
+        assertEquals(setOf("com.example.notes", "com.example.photos"), vm.uiState.value.addSelectedPackages)
+
+        val added = vm.commitAddApps()
+        advanceUntilIdle()
+        assertTrue(added)
+        assertEquals(setOf("com.example.notes", "com.example.photos"), repo.current.watchlistPackages)
+        assertEquals(setOf("com.example.notes", "com.example.photos"), repo.current.lockedPackages)
+        assertEquals(2, vm.uiState.value.lockedCount)
+        assertEquals(2, vm.uiState.value.watchlistCount)
+        assertEquals(listOf("com.example.bank"), vm.uiState.value.addCandidates.map { it.packageName })
+
+        collector.cancel()
+    }
+
+    @Test
+    fun pauseAndResume_keepsAppOnWatchlistAndUpdatesCounts() = runTest {
+        val repo = FakeSettingsRepository(
+            AppSettings(
+                watchlistPackages = setOf("com.example.photos", "com.example.notes"),
+                lockedPackages = setOf("com.example.photos", "com.example.notes")
+            )
         )
-
-        vm.onSearchQueryChange("not")
+        val vm = AppListViewModel(testCatalog, repo)
+        val collector = launch { vm.uiState.collect() }
         advanceUntilIdle()
-        assertEquals(
-            listOf("com.example.notes"),
-            vm.uiState.value.draftItems.map { it.app.packageName }
-        )
 
-        vm.onFilterChange(AppFilterMode.ALL)
-        vm.onSearchQueryChange("bank")
+        vm.setAppPaused("com.example.notes", paused = true)
         advanceUntilIdle()
-        assertEquals(
-            listOf("com.example.bank"),
-            vm.uiState.value.draftItems.map { it.app.packageName }
+        assertEquals(2, vm.uiState.value.watchlistCount)
+        assertEquals(1, vm.uiState.value.lockedCount)
+        val notesItem = vm.uiState.value.watchlistItems.first { it.app.packageName == "com.example.notes" }
+        assertFalse(notesItem.isLocked)
+        assertFalse("com.example.notes" in repo.current.lockedPackages)
+        assertTrue("com.example.notes" in repo.current.watchlistPackages)
+
+        vm.updatePermissions(hasUsageAccess = false, hasOverlayPermission = true)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.missingPermissions)
+
+        vm.setAppPaused("com.example.notes", paused = false)
+        advanceUntilIdle()
+        assertEquals(2, vm.uiState.value.lockedCount)
+        assertTrue("com.example.notes" in repo.current.lockedPackages)
+
+        collector.cancel()
+    }
+
+    @Test
+    fun editMode_selectsAndRemovesFromWatchlistAndLockedSet() = runTest {
+        val repo = FakeSettingsRepository(
+            AppSettings(
+                watchlistPackages = setOf("com.example.bank", "com.example.notes", "com.example.photos"),
+                lockedPackages = setOf("com.example.bank", "com.example.photos")
+            )
         )
-        assertFalse(vm.uiState.value.draftItems.first().isLocked)
+        val vm = AppListViewModel(testCatalog, repo)
+        val collector = launch { vm.uiState.collect() }
+        advanceUntilIdle()
+
+        vm.enterEditMode("com.example.photos")
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.isEditMode)
+        assertEquals(setOf("com.example.photos"), vm.uiState.value.editSelectedPackages)
+
+        vm.toggleEditSelection("com.example.notes")
+        advanceUntilIdle()
+        assertEquals(setOf("com.example.photos", "com.example.notes"), vm.uiState.value.editSelectedPackages)
+
+        vm.toggleSelectAllForEdit()
+        advanceUntilIdle()
+        assertEquals(3, vm.uiState.value.editSelectedPackages.size)
+
+        vm.toggleSelectAllForEdit()
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.editSelectedPackages.isEmpty())
+
+        vm.toggleEditSelection("com.example.photos")
+        vm.toggleEditSelection("com.example.notes")
+        vm.removeSelectedFromWatchlist()
+        advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.isEditMode)
+        assertEquals(setOf("com.example.bank"), repo.current.watchlistPackages)
+        assertEquals(setOf("com.example.bank"), repo.current.lockedPackages)
+        assertEquals(1, vm.uiState.value.watchlistCount)
+        assertEquals(1, vm.uiState.value.lockedCount)
 
         collector.cancel()
     }

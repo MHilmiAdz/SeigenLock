@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
@@ -37,7 +36,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
@@ -58,6 +56,7 @@ import com.example.seigenlock.ui.theme.JetBrainsMonoFontFamily
 import com.example.seigenlock.ui.theme.SeigenMotion
 import com.example.seigenlock.ui.theme.SeigenTheme
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun LockGateContent(
@@ -76,7 +75,7 @@ fun LockGateContent(
 
     Surface(
         modifier = modifier.fillMaxSize(),
-        color = colors.bgCanvas
+        color = colors.surface
     ) {
         AnimatedContent(
             targetState = uiState.phase,
@@ -84,6 +83,10 @@ fun LockGateContent(
                 val isPinLockoutSwap =
                     (initialState == LockGatePhase.PIN_INPUT && targetState == LockGatePhase.LOCKOUT_PAUSE) ||
                         (initialState == LockGatePhase.LOCKOUT_PAUSE && targetState == LockGatePhase.PIN_INPUT)
+                val isToUnlockSuccess = targetState == LockGatePhase.UNLOCK_SUCCESS
+                val isToForgot =
+                    (initialState == LockGatePhase.PIN_INPUT || initialState == LockGatePhase.LOCKOUT_PAUSE) &&
+                        targetState == LockGatePhase.FORGOT_KEY
                 val isBackFromForgot =
                     initialState == LockGatePhase.FORGOT_KEY &&
                         (targetState == LockGatePhase.PIN_INPUT || targetState == LockGatePhase.LOCKOUT_PAUSE)
@@ -91,15 +94,26 @@ fun LockGateContent(
                 when {
                     isPinLockoutSwap || initialState == targetState ->
                         EnterTransition.None togetherWith ExitTransition.None
+                    isToUnlockSuccess ->
+                        SeigenMotion.vaultBloomEnter(reducedMotion) togetherWith SeigenMotion.vaultBloomExit(reducedMotion)
+                    isToForgot ->
+                        SeigenMotion.modalSheetEnter(reducedMotion) togetherWith SeigenMotion.modalBackdropExit(reducedMotion)
                     isBackFromForgot ->
-                        SeigenMotion.slideBackEnter(reducedMotion) togetherWith SeigenMotion.slideBackExit(reducedMotion)
+                        (SeigenMotion.modalBackdropEnter(reducedMotion) togetherWith SeigenMotion.modalSheetExit(reducedMotion)).apply {
+                            targetContentZIndex = 0f
+                        }
                     else ->
                         SeigenMotion.slideForwardEnter(reducedMotion) togetherWith SeigenMotion.slideForwardExit(reducedMotion)
                 }
             },
             label = "lock_gate_phase"
         ) { phase ->
-            when (phase) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colors.surface)
+            ) {
+                when (phase) {
                 LockGatePhase.PIN_INPUT -> {
                     val subtitle = if (uiState.isError && uiState.failedAttempts > 0) {
                         if (uiState.failedAttempts == 1) {
@@ -111,17 +125,14 @@ fun LockGateContent(
                         stringResource(R.string.gate_unlock_app, uiState.targetAppLabel)
                     }
                     PinEntryLayout(
-                        title = if (uiState.isError) {
-                            stringResource(R.string.gate_incorrect_key)
-                        } else {
-                            stringResource(R.string.gate_enter_key)
-                        },
+                        title = stringResource(R.string.gate_enter_key),
                         subtitle = subtitle,
                         enteredCount = uiState.enteredPin.length,
                         onDigitPress = onDigitPress,
                         onBackspacePress = onBackspacePress,
                         isError = uiState.isError,
-                        showAllDotsError = uiState.isError,
+                        errorBadgeText = if (uiState.isError) stringResource(R.string.gate_incorrect_key_badge) else null,
+                        hollowErrorDots = uiState.isError,
                         shakeTrigger = uiState.shakeTrigger,
                         digitsOrder = uiState.digitsOrder,
                         isKeypadDisabled = uiState.isValidating,
@@ -132,7 +143,7 @@ fun LockGateContent(
                                 text = appBadge,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontFamily = JetBrainsMonoFontFamily,
-                                color = if (uiState.isError) colors.statusBreach else colors.textSecondary
+                                color = if (uiState.isError) colors.onSurface else colors.onSurfaceVariant
                             )
                         }
                     )
@@ -140,7 +151,7 @@ fun LockGateContent(
 
                 LockGatePhase.LOCKOUT_PAUSE -> {
                     PinEntryLayout(
-                        title = stringResource(R.string.gate_incorrect_key),
+                        title = stringResource(R.string.gate_incorrect_key_badge),
                         subtitle = stringResource(
                             R.string.gate_lockout_countdown,
                             uiState.failedAttempts,
@@ -150,7 +161,8 @@ fun LockGateContent(
                         onDigitPress = {},
                         onBackspacePress = {},
                         isError = true,
-                        showAllDotsError = true,
+                        errorBadgeText = stringResource(R.string.gate_incorrect_key_badge),
+                        hollowErrorDots = true,
                         shakeTrigger = uiState.shakeTrigger,
                         digitsOrder = uiState.digitsOrder,
                         isKeypadDisabled = true,
@@ -161,7 +173,7 @@ fun LockGateContent(
                                 text = appBadge,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontFamily = JetBrainsMonoFontFamily,
-                                color = colors.statusBreach
+                                color = colors.onSurface
                             )
                         }
                     )
@@ -198,7 +210,7 @@ fun LockGateContent(
                                 text = appBadge,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontFamily = JetBrainsMonoFontFamily,
-                                color = colors.textSecondary
+                                color = colors.onSurfaceVariant
                             )
                         }
                     )
@@ -216,7 +228,8 @@ fun LockGateContent(
                         onDigitPress = onDigitPress,
                         onBackspacePress = onBackspacePress,
                         isError = uiState.isError,
-                        showAllDotsError = uiState.isError,
+                        errorBadgeText = if (uiState.isError) stringResource(R.string.confirm_key_mismatch).uppercase() else null,
+                        hollowErrorDots = uiState.isError,
                         shakeTrigger = uiState.shakeTrigger,
                         digitsOrder = uiState.digitsOrder,
                         isKeypadDisabled = uiState.isValidating,
@@ -225,12 +238,13 @@ fun LockGateContent(
                                 text = appBadge,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontFamily = JetBrainsMonoFontFamily,
-                                color = colors.textSecondary
+                                color = colors.onSurfaceVariant
                             )
                         }
                     )
                 }
             }
+        }
         }
     }
 }
@@ -246,14 +260,24 @@ private fun UnlockSuccessScreen(
 
     LaunchedEffect(Unit) {
         revealed = true
-        delay(if (reducedMotion) 260L else 550L)
+        delay((if (reducedMotion) 260L else 550L).milliseconds)
         onComplete()
     }
 
-    val pulseScale by animateFloatAsState(
+    val innerScale by animateFloatAsState(
         targetValue = if (revealed) 1f else 0.72f,
-        animationSpec = if (reducedMotion) tween(160) else spring(dampingRatio = 0.6f, stiffness = 260f),
-        label = "unlock_pulse_scale"
+        animationSpec = if (reducedMotion) tween(140) else SeigenMotion.StandardSpring,
+        label = "unlock_inner_scale"
+    )
+    val midScale by animateFloatAsState(
+        targetValue = if (revealed) 1f else 0.56f,
+        animationSpec = if (reducedMotion) tween(160) else SeigenMotion.StandardSpring,
+        label = "unlock_mid_scale"
+    )
+    val outerScale by animateFloatAsState(
+        targetValue = if (revealed) 1f else 0.42f,
+        animationSpec = if (reducedMotion) tween(180) else SeigenMotion.StandardSpring,
+        label = "unlock_outer_scale"
     )
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -263,7 +287,7 @@ private fun UnlockSuccessScreen(
                     text = appLabel.uppercase(),
                     style = MaterialTheme.typography.labelSmall,
                     fontFamily = JetBrainsMonoFontFamily,
-                    color = colors.statusUnlocked
+                    color = colors.onSurface
                 )
             }
         )
@@ -276,37 +300,37 @@ private fun UnlockSuccessScreen(
             verticalArrangement = Arrangement.Center
         ) {
             Box(
-                modifier = Modifier
-                    .size(172.dp)
-                    .scale(pulseScale),
+                modifier = Modifier.size(172.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Box(
                     modifier = Modifier
                         .size(172.dp)
+                        .scale(outerScale)
                         .clip(CircleShape)
-                        .background(colors.statusUnlockedSolid.copy(alpha = 0.08f))
-                        .border(1.dp, colors.statusUnlockedSolid.copy(alpha = 0.24f), CircleShape)
+                        .background(colors.accentJade.copy(alpha = 0.08f))
+                        .border(1.dp, colors.accentJade.copy(alpha = 0.24f), CircleShape)
                 )
                 Box(
                     modifier = Modifier
                         .size(132.dp)
+                        .scale(midScale)
                         .clip(CircleShape)
-                        .background(colors.statusUnlockedSolid.copy(alpha = 0.14f))
-                        .border(1.dp, colors.statusUnlockedSolid.copy(alpha = 0.42f), CircleShape)
+                        .background(colors.accentJade.copy(alpha = 0.16f))
+                        .border(1.dp, colors.accentJade.copy(alpha = 0.42f), CircleShape)
                 )
                 Box(
                     modifier = Modifier
                         .size(92.dp)
+                        .scale(innerScale)
                         .clip(CircleShape)
-                        .background(colors.statusUnlockedSolid.copy(alpha = 0.22f))
-                        .border(1.5.dp, colors.statusUnlocked, CircleShape),
+                        .background(colors.accentJade),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = SeigenIcons.Checkmark,
                         contentDescription = stringResource(R.string.cd_unlocked_check),
-                        tint = colors.statusUnlocked,
+                        tint = colors.onAccentJade,
                         modifier = Modifier.size(36.dp)
                     )
                 }
@@ -324,7 +348,7 @@ private fun UnlockSuccessScreen(
             Text(
                 text = stringResource(R.string.gate_unlocked_title),
                 style = MaterialTheme.typography.headlineMedium,
-                color = colors.textPrimary
+                color = colors.onSurface
             )
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -332,7 +356,7 @@ private fun UnlockSuccessScreen(
             Text(
                 text = stringResource(R.string.gate_opening_app, appLabel),
                 style = MaterialTheme.typography.bodyMedium,
-                color = colors.textSecondary
+                color = colors.onSurfaceVariant
             )
         }
     }
@@ -361,7 +385,7 @@ private fun ForgotKeyScreen(
                     text = stringResource(R.string.nav_back),
                     style = MaterialTheme.typography.labelSmall,
                     fontFamily = JetBrainsMonoFontFamily,
-                    color = colors.textSecondary,
+                    color = colors.onSurfaceVariant,
                     modifier = Modifier
                         .clickable(role = Role.Button, onClick = onBackClick)
                         .padding(vertical = 8.dp)
@@ -379,8 +403,8 @@ private fun ForgotKeyScreen(
             Surface(
                 modifier = Modifier.size(112.dp),
                 shape = CircleShape,
-                color = colors.bgSurface,
-                border = BorderStroke(1.5.dp, colors.accentCyan)
+                color = colors.accentBlueContainer,
+                border = BorderStroke(1.5.dp, colors.accentBlue)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     FingerprintEmblem()
@@ -392,7 +416,7 @@ private fun ForgotKeyScreen(
             Text(
                 text = stringResource(R.string.forgot_key_title),
                 style = MaterialTheme.typography.headlineMedium,
-                color = colors.textPrimary,
+                color = colors.onSurface,
                 textAlign = TextAlign.Center
             )
 
@@ -401,7 +425,7 @@ private fun ForgotKeyScreen(
             Text(
                 text = statusText,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (fingerprintInvalidated || errorMessage != null) colors.statusBreach else colors.textSecondary,
+                color = if (fingerprintInvalidated || errorMessage != null) colors.onErrorRedContainer else colors.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
         }
@@ -427,7 +451,7 @@ private fun ForgotKeyScreen(
                     text = stringResource(R.string.forgot_key_back_link),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = colors.textSecondary
+                    color = colors.onSurfaceVariant
                 )
             }
         }
@@ -448,7 +472,7 @@ private fun FingerprintEmblem() {
         val stroke = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
 
         drawArc(
-            color = colors.accentCyan,
+            color = colors.accentBlue,
             startAngle = 195f,
             sweepAngle = 165f,
             useCenter = false,
@@ -457,7 +481,7 @@ private fun FingerprintEmblem() {
             style = stroke
         )
         drawArc(
-            color = colors.brandLuminous,
+            color = colors.onAccentBlueContainer,
             startAngle = 175f,
             sweepAngle = 195f,
             useCenter = false,
@@ -466,7 +490,7 @@ private fun FingerprintEmblem() {
             style = stroke
         )
         drawArc(
-            color = colors.accentCyan,
+            color = colors.accentBlue,
             startAngle = 190f,
             sweepAngle = 170f,
             useCenter = false,
@@ -475,7 +499,7 @@ private fun FingerprintEmblem() {
             style = stroke
         )
         drawLine(
-            color = Color(if (colors.isDark) 0xFFF8FAFC else 0xFF0F172A),
+            color = colors.onAccentBlueContainer,
             start = Offset(w * 0.50f, h * 0.44f),
             end = Offset(w * 0.50f, h * 0.78f),
             strokeWidth = 2.6.dp.toPx(),
